@@ -66,9 +66,7 @@ class RDQ18(CardiacActivationModel):
         # Call the abstract base class constructor
         super().__init__(int(num_cells), Ta_max, params)
 
-        self.p = self.default_parameters()
-        if params:
-            self.p.update(params)
+        self.p = self._parameters(params)
 
         self.nu = self.p["nu"]
         self.dt = self.p["dt"]
@@ -222,6 +220,7 @@ class RDQ18(CardiacActivationModel):
             Current sarcomere lengths for each cell (shape: (num_cells,)).
 
         """
+        self._check_inputs(Ca_val, SL_vals)
         self._begin_step(dt_step)
 
         try:

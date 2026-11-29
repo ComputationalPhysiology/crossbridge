@@ -1,3 +1,4 @@
+import difflib
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from pathlib import Path
@@ -163,6 +164,47 @@ class CardiacActivationModel(ABC):
             (shape: `num_cells`).
         """
         pass
+
+    @classmethod
+    def _parameters(cls, params: Mapping | None) -> dict:
+        """
+        `default_parameters()` updated with `params`. Raises `ValueError` for a key that
+        is not one of the model's parameters, which would otherwise be ignored without a
+        word (a misspelled `"Tref_"` runs with the default `Tref`).
+        """
+        p = cls.default_parameters()
+        unknown = sorted(set(params or {}) - set(p))
+        if unknown:
+            hints = []
+            for key in unknown:
+                close = difflib.get_close_matches(key, list(p), n=3)
+                hints.append(f"{key!r}" + (f" (did you mean {', '.join(close)}?)" if close else ""))
+            raise ValueError(
+                f"{cls.__name__} has no parameter {', '.join(hints)}; "
+                f"see {cls.__name__}.default_parameters()"
+            )
+        p.update(params or {})
+        return p
+
+    def _check_inputs(self, Ca_val, SL_vals, dSL_vals=None) -> None:
+        """
+        Raise `ValueError` if calcium, sarcomere length or its velocity is not finite.
+        Call at the top of the model's stepping entry point, before any state is
+        modified: a NaN from a coupled model that blew up would otherwise turn the
+        state into NaN without a warning.
+        """
+        for name, value in (("Ca_val", Ca_val), ("SL_vals", SL_vals), ("dSL_vals", dSL_vals)):
+            if value is None:
+                continue
+            arr = np.asarray(value, dtype=float)
+            bad = ~np.isfinite(arr)
+            if bad.any():
+                where = np.flatnonzero(bad)
+                cells = f" in cells {where[:5].tolist()}{'...' if where.size > 5 else ''}"
+                raise ValueError(
+                    f"{type(self).__name__}.advance_step: {name} is not finite"
+                    f"{cells if arr.ndim else ''} ({arr.flat[where[0]]})"
+                )
 
     def _begin_step(self, dt: float) -> None:
         """

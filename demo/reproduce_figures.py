@@ -444,9 +444,19 @@ def plot_fig_15_16_coupled(save=True):
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Reproduce RDQ18 paper figures.")
+    parser.add_argument(
+        "--save",
+        action="store_true",
+        help="Save figures to PNG files instead of displaying them interactively.",
+    )
+    args, _ = parser.parse_known_args()
+
     print("Starting reproduction of paper figures...")
-    plot_fig_6_7_8_9()
-    plot_fig_11_12_13()
-    plot_fig_14_ktr()
-    plot_fig_15_16_coupled()
+    plot_fig_6_7_8_9(save=args.save)
+    plot_fig_11_12_13(save=args.save)
+    plot_fig_14_ktr(save=args.save)
+    plot_fig_15_16_coupled(save=args.save)
     print("Done.")

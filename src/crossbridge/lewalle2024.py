@@ -156,9 +156,7 @@ class Lewalle2024(CardiacActivationModel):
         """
         super().__init__(int(num_cells), Ta_max, params)
 
-        self.p = type(self).default_parameters()
-        if params:
-            self.p.update(params)
+        self.p = self._parameters(params)
 
         p = self.p
         if p["which_dep"] not in _WHICH_DEP_CHOICES:
@@ -374,6 +372,7 @@ class Lewalle2024(CardiacActivationModel):
             Sarcomere length rate of change [um/s]. If None, estimated from
             the sarcomere length recorded on the previous call.
         """
+        self._check_inputs(Ca_val, SL_vals, dSL_vals)
         self._begin_step(dt)
 
         n = self.num_cells

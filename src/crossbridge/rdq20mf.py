@@ -100,9 +100,7 @@ class RDQ20MF(CardiacActivationModel):
         """
         super().__init__(int(num_cells), Ta_max, params)
 
-        self.p = type(self).default_parameters()
-        if params:
-            self.p.update(params)
+        self.p = self._parameters(params)
 
         self.dt = self.p["dt_RU"]
         # How often to recompute Ca-dependent rates (every 10 RU steps)
@@ -520,6 +518,7 @@ class RDQ20MF(CardiacActivationModel):
             ``SL_vals`` since the previous call divided by ``dt`` (zero on the first
             call after construction or ``reset()``).
         """
+        self._check_inputs(Ca_val, SL_vals, dSL_vals)
         self._begin_step(dt)
 
         # Broadcast scalars to arrays
