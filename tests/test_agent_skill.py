@@ -14,6 +14,8 @@ import textwrap
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 import crossbridge
 import crossbridge.utils
 
@@ -32,7 +34,15 @@ SNIPPET_NAMESPACE: dict[str, Any] = {
     "crossbridge": crossbridge,
 }
 # Parameter-set classmethods besides default_parameters(); their keys are valid params too.
-EXTRA_PARAMETER_SETS = ("diabetic_parameters", "rabbit_parameters")
+EXTRA_PARAMETER_SETS = (
+    "diabetic_parameters",
+    "rabbit_parameters",
+    "whole_organ_parameters",
+    "torord_land_parameters",
+)
+# The oldest gotranx with every scheme the skill names (rush_larsen_2 is new in 2.10).
+GOTRANX_FOR_SCHEMES = "2.10"
+
 # `.ode` files the user generates (not in the package), named in the skill's examples.
 USER_ODE_FILES = {"torord_dyn_cl.ode"}
 # Parameter names the skill misspells on purpose, to show that a wrong key is ignored.
@@ -252,8 +262,10 @@ def _is_model_class(obj: Any) -> bool:
 def _parameter_names(cls: type[crossbridge.CardiacActivationModel]) -> set[str]:
     names = set(cls.default_parameters())
     for extra in EXTRA_PARAMETER_SETS:
-        if hasattr(cls, extra):
+        try:
             names |= set(getattr(cls, extra)())
+        except (AttributeError, NotImplementedError):  # e.g. Tran2010 refuses Rice2008's rabbit set
+            pass
     return names
 
 
@@ -438,7 +450,8 @@ def test_skill_parameter_names_exist():
 
 
 def _scheme_names() -> set[str]:
-    import gotranx.schemes  # in the test extra
+    pytest.importorskip("gotranx", minversion=GOTRANX_FOR_SCHEMES)
+    import gotranx.schemes
 
     return {s.name for s in gotranx.schemes.Scheme}
 

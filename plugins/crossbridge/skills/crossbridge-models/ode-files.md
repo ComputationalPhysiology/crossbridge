@@ -58,8 +58,9 @@ The classes step the Land family at 1 ms. Generated code at the same step, again
 | `rush_larsen_2` | 0.46 % | 0.04 % |
 <!-- verified: code generated with gotran2py.get_code from Land2017.ODE_FILE, Ca held per 1 ms, compared with the class at 1 ms over 0.6 s; the coupled form with rush_larsen_2 peaks at 4.800 kPa against the class's 4.803 -->
 
-Use `rush_larsen_2` (`--scheme rush_larsen_2`), or a smaller step with a first-order scheme, and
-check the generated code against the class over the user's protocol before trusting it. The class
+Use `rush_larsen_2` (`--scheme rush_larsen_2`; gotranx 2.10 or later, earlier releases have only
+the first-order schemes), or a smaller step with a first-order scheme, and check the generated code
+against the class over the user's protocol before trusting it. The class
 itself is about 1e-4 from a tight Radau solution of the file at 1 ms calls (the package's tests).
 
 ## Things to watch
@@ -70,10 +71,10 @@ itself is about 1e-4 from a tight Radau solution of the file at 1 ms calls (the 
   `ca50_ref`, `ntrpn`; Lewalle2024: `k_trpn_on`, `k_trpn_off`, `pCa50ref`, `ntrpn`), set it
   yourself, for example `init_state_values(CaTRPN=...)`, or start from a class's state
   (`model.get_state()`).
-- **Units against a cell model.** The files are in seconds and µM; ToR-ORd and most cell models
-  are in ms and mM. Joining them in one ODE system needs the conversions written into the
-  equations (as in the ToR-ORd-Land `.ode` files of other packages, which carry their own Land
-  model in ms; they are not crossbridge's files).
+- **Units against a cell model.** The files are in seconds and µM; most cell models are in ms
+  and mM. Joining them in one ODE system needs the conversions written into the equations
+  (published electromechanical models such as ToR-ORd-Land carry their own copy of the Land model,
+  in ms; those are not crossbridge's files).
 - **gotranx's singularity removal** (`load_ode`'s `remove_singularities=True`, the default) leaves
   these files unchanged: the package's tests check every file generates the same code with and
   without it. Keep that true if you edit a file (divide by `Max(x, 1e-12)` rather than by a state

@@ -13,7 +13,7 @@ one interface, so a coupling loop written for one works for all:
 from crossbridge import get_model
 
 ModelClass = get_model("Land2017")
-model = ModelClass(num_cells=100, params={"Tref": 120000.0})
+model = ModelClass(num_cells=100, params=ModelClass.whole_organ_parameters())
 model.advance_step(1e-3, 1.0, 2.2)  # dt [s], calcium [µM], sarcomere length [µm]
 Ta = model.get_active_tension()  # [kPa], one value per cell
 Ka = model.get_active_stiffness()  # [kPa per unit SL/SL0]
@@ -48,15 +48,17 @@ Reference files (read when a step needs them):
 python -c "import crossbridge; print(crossbridge.__version__, sorted(crossbridge.MODEL_REGISTRY))"
 ```
 
-- **Version.** This skill describes crossbridge 0.6, with nine models. What counts is the list:
-  `__version__` comes from the installed package metadata and can be stale for an editable or a
-  source checkout. If a model the plan needs is missing, or the import fails, see
-  [install.md](install.md).
+- **Version.** This skill describes crossbridge 0.7, with nine models; 0.6 has the same models
+  but lacks `Land2017.whole_organ_parameters()` / `torord_land_parameters()` and silently ignores a
+  misspelled `params` key or a NaN input, which 0.7 rejects. What counts is what the installed
+  package has: `__version__` comes from the installed package metadata and can be stale for an
+  editable or a source checkout. If a model or method the plan needs is missing, or the import
+  fails, see [install.md](install.md).
 - Later, check only what the plan needs: numba for many cells (`python -c "import numba"`, the
-  `fast` extra: about 7× faster for Land2017 and Lewalle2024, 4× for Rice2008 and Tran2010, no
-  change for the others), gotranx and a cell model for a calcium
-  transient from electrophysiology, zero-mech for 0D mechanics, dolfinx with fenicsx-pulse or
-  simcardemsx for 3D, matplotlib for figures.
+  `fast` extra: about 8–9× faster for Land2017 and Lewalle2024, 4–6× for Rice2008 and Tran2010,
+  no change for the others), a cell model (the user's own, or one generated with gotranx) for a
+  calcium transient from electrophysiology, zero-mech for 0D mechanics, dolfinx with fenicsx-pulse
+  or simcardemsx for 3D, matplotlib for figures.
 - **Never install anything without asking.** Show the command and let the user run or approve it.
 
 ## Step 2: Interview the user
@@ -73,11 +75,15 @@ not change what you propose. Topics, in order:
    (MgATP, MgADP, Pi, pH), temperature or a diabetic parameter set matter. This narrows the model
    ([models.md](models.md)).
 3. **Calcium** — a prescribed transient (`calcium_trace`, `janssen_calcium`, `rice_calcium`,
-   `musgrave_calcium`), a constant level (steady state), or a cell model (which one, and whether
-   the tension should feed back on its calcium).
-4. **Length** — fixed (isometric: at which sarcomere length? Land2017's twitch is nine times
-   larger at 2.2 µm than at 1.8 µm), prescribed in time, or computed by a mechanics model, with the
-   sarcomere length at the mechanics' reference configuration (`SL_ref`).
+   `musgrave_calcium`), a constant level (steady state), or a cell model. crossbridge has no cell
+   model of its own; any that gives the cytosolic calcium works (the user's code, or a published
+   model generated with gotranx). Ask which one, its units, and whether the tension should feed
+   back on its calcium ([coupling.md](coupling.md)).
+4. **Length** — fixed (isometric: at which sarcomere length? With an intact parameter set
+   Land2017's twitch is several times larger at 2.2 µm than at 1.8 µm), prescribed in time, or
+   computed by a mechanics model. Then also: is the mesh or geometry unloaded or end-diastolic?
+   That sets the sarcomere length at the mechanics' reference configuration (`SL_ref`), which
+   changes the tension as much as any parameter.
 5. **Scale** — how many cells (one, a parameter sweep, or the integration points of a mesh) and how
    much simulated time. Costs differ by over 1000× between models ([models.md](models.md)).
 
@@ -86,25 +92,29 @@ not change what you propose. Topics, in order:
 Present **2–3 approaches with trade-offs and a recommendation**. Typical axes:
 
 - **The model** ([models.md](models.md)), by tissue, features and cost per 1 ms step at 1000 cells
-  (numba installed). For a mesh only two are practical, Land2017 (0.7 ms) and Lewalle2024
-  (2.2 ms), and Lewalle2024 has no intact-cell parameter set: offer Land2017 unless the question
-  needs another model's physiology. For few cells, also Rice2008 3.7 ms and Tran2010 3.9 ms (rat,
-  guinea pig), RDQ20MF 15 ms, Musgrave2025 37 ms (human atrium), Marzban2020 56 ms and
-  Tewari2016 160 ms (rat, metabolites), RDQ18 1.8 s.
-- **Parameters**: the published defaults are, for Land2017 and Lewalle2024, a calibration to
-  skinned cells, which gives almost no tension with an intact cell's calcium transient. For
-  Land2017 with calcium from ToR-ORd, recommend the ToR-ORd-Land set (the values the two were
-  coupled with); to reproduce Land et al.'s whole-organ results, their Table B set
-  ([models.md](models.md)).
+  (numba installed). For a mesh (~30 000 points per process) the practical ones are Land2017
+  (22 ms per step there), Lewalle2024 (71 ms), Rice2008 and Tran2010 (about 105 ms, rat and guinea
+  pig). For a human ventricle offer Land2017: it is the fastest, has intact-cell parameter sets,
+  and is what simcardemsx and fenicsx-pulse use; Lewalle2024 has no intact set. For few cells,
+  also RDQ20MF 10 ms, Musgrave2025 45 ms (human atrium), Marzban2020 56 ms and Tewari2016
+  160 ms (rat, metabolites), RDQ18 several seconds.
+- **Parameters**: the published defaults of Land2017 and Lewalle2024 are a calibration to skinned
+  cells, which gives almost no tension with an intact cell's calcium transient. For Land2017,
+  `torord_land_parameters()` when the calcium comes from the ToR-ORd or ORd cell model (it was
+  recalibrated for them), `whole_organ_parameters()` to reproduce Land et al.'s intact and
+  whole-organ results; with any other calcium neither is calibrated, so check the twitch against
+  the user's targets and say so ([models.md](models.md)).
 - **Coupling to mechanics** ([coupling.md](coupling.md)): segregated with the active stiffness
   `Ka` (stable, first order, what simcardemsx does) vs segregated without it (oscillates:
   measured stretch going negative at every `dt` from 1 to 0.1 ms) vs monolithic through the
-  `.ode` file (one Newton solve, more work to set up).
+  `.ode` file (one Newton solve, more work to set up). For 3D: fenicsx-pulse with a calcium
+  transient you supply (the same at every point, or your own cell model) vs simcardemsx, which
+  also propagates the electrophysiology over the mesh and can do two-way calcium coupling.
 - **Feedback on calcium**: one way (the cell model keeps its own troponin buffer; simplest) vs two
   way (troponin moved to the contraction model, its binding flux returned to the cell model).
 - **Class or generated code** ([ode-files.md](ode-files.md)): the class (tested, its own
   sub-stepping) vs gotranx-generated code (C, other languages, UFL, or a single ODE system with the
-  cell model), where `rush_larsen_2` at 1 ms is 0.5 % from the class and
+  cell model), where `rush_larsen_2` (gotranx ≥ 2.10) at 1 ms is 0.5 % from the class and
   `generalized_rush_larsen` 12 %.
 
 Then **summarise the plan** in a few lines (model and parameter set, calcium source and units,
@@ -135,8 +145,12 @@ print(f"peak {Ta.max():.2f} kPa at {(t[Ta.argmax()] + dt) * 1e3:.0f} ms")  # Ta[
   and the model's `default_parameters()`.
 - Convert at the boundary, once, in named lines: calcium mM → µM (× 1000), time ms → s
   (÷ 1000), stretch → sarcomere length (× `SL_ref`).
-- Keep `params` keys exactly as `default_parameters()` spells them: a misspelled key is ignored
-  without a word ([gotchas.md](gotchas.md)).
+- Keep `params` keys exactly as `default_parameters()` spells them (crossbridge 0.6 ignores a
+  misspelled key without a word; 0.7 raises `ValueError`; [gotchas.md](gotchas.md)). Values may be
+  arrays of length `num_cells`, for a parameter that varies between cells (a regional `Tref`).
+- A model starts from `reset()`'s state, which is not always rest: with
+  `Land2017.torord_land_parameters()` it takes ~300 ms to settle. Run a beat, or 1 s at the
+  diastolic calcium, before the one you report.
 - `advance_step` takes any `dt`; the models sub-step internally. 1 ms is a good default for a
   coupled loop.
 - Pass arrays of length `num_cells` (or scalars) for calcium and length; get arrays back.
@@ -146,14 +160,18 @@ print(f"peak {Ta.max():.2f} kPa at {(t[Ta.argmax()] + dt) * 1e3:.0f} ms")  # Ta[
 ## Step 5: Check, then hand over
 
 1. **It contracts.** `Ta` rises after the calcium does, peaks and relaxes; values are finite.
-   Reference points: Land2017 with the ToR-ORd-Land set on ToR-ORd's calcium peaks at 12.7 kPa
-   at SL 1.8 µm and 111 kPa at 2.2 µm (isometric); a shortening tissue develops less. A peak of a
-   few hundredths of a kPa means calcium in the wrong units or a skinned-cell calibration;
-   Rice2008 and Tran2010 return fractions of `Ta_max` (about 0.3–0.4 with the default 1).
+   Reference points (isometric, after 1 s at the diastolic calcium): on
+   `calcium_trace(t, c0=0.08, cmax=0.5)`, a sub-micromolar stand-in for an intact cell's
+   transient, Land2017 peaks at 21.7 / 118 kPa at SL 1.8 / 2.2 µm with
+   `torord_land_parameters()`, 13.3 / 151 kPa with `whole_organ_parameters()`, and 0.07 /
+   0.26 kPa with its (skinned) defaults; a shortening tissue develops less. A peak of a few
+   hundredths of a kPa means calcium in the wrong units or a skinned-cell calibration; Rice2008
+   and Tran2010 return fractions of `Ta_max` (about 0.3–0.4 with the default 1).
 2. **The time step.** Run once more at `dt/2` (interpolate a sampled calcium trace to the new
-   steps) and compare the peak tension and its time. The classes converge fast (Land2017 on a
-   ToR-ORd transient: 12.66 and 12.67 kPa at 1 and 0.5 ms); a coupled scheme converges at first
-   order, so its error is about twice the change.
+   steps) and compare the peak tension and its time. The classes converge fast at fixed length
+   (Land2017 above: 21.7285 and 21.7287 kPa at 1 and 0.5 ms); a coupled scheme converges only at
+   first order, so its error is about twice the change, which can be several percent at 1 ms. A
+   `dt/2` run cannot show an error both runs share, such as a start-up transient.
 3. **The physics.** Tension rises with sarcomere length (length-dependent activation). For a
    coupled model: the mechanics solve converges at every step, the stretch stays positive and
    moves smoothly (step-to-step flips of the size of the solver tolerance are noise; flips of
@@ -166,7 +184,7 @@ print(f"peak {Ta.max():.2f} kPa at {(t[Ta.argmax()] + dt) * 1e3:.0f} ms")  # Ta[
 
 - **gotranx-odes** — generating a cell model's code, or the contraction model's from its `.ode`
   file; otherwise see https://finsberg.github.io/gotranx.
-- **odezoo-models** — finding and fetching a published cell model (ToR-ORd and others); otherwise
+- **odezoo-models** — finding and fetching a published cell model; otherwise
   see https://computationalphysiology.github.io/odezoo.
 - **zero-mech-simulation** — 0D mechanics (a fibre, a ventricle); otherwise see
   https://computationalphysiology.github.io/zero-mech.
@@ -183,5 +201,6 @@ Use a related skill if it is available; if not, follow the link.
 - **State the units at every boundary** (calcium, time, length, tension).
 - **Say which parameter set** you use and where it comes from.
 - Top pitfalls (all in [gotchas.md](gotchas.md)): calcium in mM giving a flat line; skinned-cell
-  defaults giving almost no tension; `Ta_max` ignored by six models; a misspelled `params` key
-  ignored; segregated coupling without `Ka` oscillating; troponin buffered twice or not at all.
+  defaults giving almost no tension; `Ta_max` ignored by six models; reporting a start-up
+  transient; segregated coupling without `Ka` oscillating; troponin buffered twice or not at
+  all.

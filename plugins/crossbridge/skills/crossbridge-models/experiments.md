@@ -36,8 +36,10 @@ for i, ca in enumerate(calcium_trace(t)):
     Ta[i] = model.get_active_tension()
 ```
 
-A model starts at rest (`reset()` sets the initial state; most compute it for a diastolic calcium
-`Ca0` in `default_parameters()`). For a periodic transient, run a few beats and report the last.
+A model starts from `reset()`'s state, which is not always rest: most compute troponin's for a
+diastolic calcium `Ca0` in `default_parameters()`, but leave the crossbridges unattached, and
+Land2017 with `torord_land_parameters()` takes ~300 ms to settle. Before a twitch, run 1 s at the
+diastolic calcium; for a periodic transient, run a few beats and report the last.
 
 ## Force–calcium (force–pCa) curves
 
@@ -99,10 +101,11 @@ scripts show how.
 
 ## Isometric and isotonic muscle with zero-mech
 
-`demo/holzapfel_torord_isometric.py` and `demo/holzapfel_torord_isotonic.py` drive RDQ18 with
-ToR-ORd's calcium and a Holzapfel–Ogden material from zero-mech: a muscle held at its length, and
-one shortening freely. They need the `demos` extra (zero-mech, gotranx) and download ToR-ORd's
-CellML. Swap RDQ18 for a faster model through `get_model` if the run is slow.
+`demo/holzapfel_torord_isometric.py` and `demo/holzapfel_torord_isotonic.py` drive RDQ18 with a
+cell model's calcium and a Holzapfel–Ogden material from zero-mech: a muscle held at its length,
+and one shortening freely. They need the `demos` extra (zero-mech, gotranx) and download the cell
+model (ToR-ORd's CellML) when run. Swap RDQ18 for a faster model through `get_model` if the run
+is slow.
 
 ## The papers' figures
 
@@ -120,7 +123,7 @@ does not reproduce.
 | `demo/reproduce_figures_musgrave2025.py` | Musgrave2025 |
 | `demo/reproduce_figures_rice2008.py` | Rice2008 |
 | `demo/reproduce_figures_tran2010.py` | Tran2010 |
-| `demo/compare_models.py` | RDQ18, RDQ20MF and Lewalle2024 through one protocol (62 s) |
+| `demo/compare_models.py` | every registered model through one protocol (about 100 s) |
 
 Run them from a folder where the figures may land; the PNGs go into the current folder:
 
@@ -128,8 +131,7 @@ Run them from a folder where the figures may land; the PNGs go into the current 
 python demo/reproduce_figures_land2017.py --save
 ```
 
-The scripts differ in how they save. Most write PNGs only with `--save` and otherwise call
-`plt.show()`, which shows nothing on a machine without a display;
-`demo/reproduce_figures_rdq20mf.py` saves unless given `--show`; `demo/reproduce_figures.py` and
-the zero-mech demos always save. Read the script's `__main__` block before running it. They need
-matplotlib (the `demos` extra). Times are for one Linux machine with numba.
+Every figure script writes PNGs only with `--save`, and otherwise calls `plt.show()`, which shows
+nothing on a machine without a display (crossbridge 0.6's `reproduce_figures_rdq20mf.py` saved
+unless given `--show`, and `reproduce_figures.py` always saved). The zero-mech demos save and then
+show. They need matplotlib (the `demos` extra). Times are for one Linux machine with numba.

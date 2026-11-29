@@ -29,7 +29,8 @@ python -c "import crossbridge._linalg as L; print('numba used:', L.HAVE_NUMBA)"
 
 Check by feature, not by `crossbridge.__version__`: the version is read from the installed
 package's metadata, so a source checkout on the path, or an old install left behind, reports the
-wrong one. crossbridge 0.6 has nine models; an environment with an older release (0.3 had four:
+wrong one (`python -c "from crossbridge import Land2017; print(hasattr(Land2017, 'whole_organ_parameters'))"`
+tells 0.7 from 0.6). crossbridge 0.6 and 0.7 have nine models; an environment with an older release (0.3 had four:
 RDQ18, RDQ20MF, Lewalle2024, Land2017) lacks the rest, and packages that depend on crossbridge
 (simcardemsx, fenicsx-pulse's demos, odezoo) may have pulled in such a release. If a model is
 missing, upgrade (`python -m pip install -U crossbridge`) after asking.
@@ -43,8 +44,8 @@ numba misbehaves on a new Python.
 
 | For | Needs | Check |
 |---|---|---|
-| a calcium transient from a cell model | gotranx (and odezoo to fetch a published model) | `python -c "import gotranx"` |
-| code from the `.ode` files | gotranx ≥ 2.4 (`Min`/`Max`) | `python -c "import gotranx; print(gotranx.__version__)"` |
+| a calcium transient from a cell model | the user's model, or gotranx to generate one (and odezoo to fetch a published one) | `python -c "import gotranx"` |
+| code from the `.ode` files | gotranx ≥ 2.4 (`Min`/`Max`); ≥ 2.10 for the second-order `rush_larsen_2` | `python -c "import gotranx; print(gotranx.__version__)"` |
 | 0D mechanics | zero-mech | `python -c "import zero_mech"` |
 | 3D mechanics | dolfinx (container or conda, not pip) and fenicsx-pulse or simcardemsx | `python -c "import dolfinx, pulse"` |
 | figures | matplotlib | `python -c "import matplotlib"` |
