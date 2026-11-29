@@ -1,0 +1,18 @@
+{
+  "name": "crossbridge",
+  "description": "Choose and run cardiac myofilament contraction models with crossbridge: it checks the environment, asks what you want to simulate, proposes a model and a coupling scheme, and builds and checks the simulation",
+  "author": {
+    "name": "Henrik Finsberg"
+  },
+  "homepage": "https://computationalphysiology.github.io/crossbridge",
+  "repository": "https://github.com/ComputationalPhysiology/crossbridge",
+  "license": "MIT",
+  "keywords": [
+    "cardiac",
+    "contraction",
+    "crossbridge",
+    "myofilament",
+    "active-tension",
+    "electromechanics"
+  ]
+}

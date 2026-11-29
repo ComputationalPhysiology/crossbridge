@@ -26,6 +26,22 @@ python3 -m pip install "crossbridge[docs]"   # Installs jupyter-book and sphinx 
 python3 -m pip install "crossbridge[all]"    # Installs everything
 ```
 
+### AI agent skill
+
+crossbridge ships an [agent skill](https://agentskills.io) that helps you choose and run a
+contraction model: it checks your environment, asks what you need the tension for (tissue, calcium
+source, length, scale), proposes a model and a coupling scheme, and builds and checks the
+simulation.
+
+- **Claude Code:** `/plugin marketplace add ComputationalPhysiology/crossbridge` then
+  `/plugin install crossbridge@crossbridge`
+- **Other agents** (Codex, Gemini CLI, GitHub Copilot, Cursor, OpenCode, ...):
+  `npx skills add ComputationalPhysiology/crossbridge --skill crossbridge-models`
+- **Manually:** copy [`plugins/crossbridge/skills/crossbridge-models`](https://github.com/ComputationalPhysiology/crossbridge/tree/main/plugins/crossbridge/skills/crossbridge-models)
+  into your agent's skills directory (e.g. `~/.claude/skills/`).
+
+See the section "Using crossbridge with an AI agent" below.
+
 ## Documentation
 Documentation is available at [https://computationalphysiology.github.io/crossbridge](https://computationalphysiology.github.io/crossbridge). It includes a user guide, API reference, and model background/references.
 
@@ -105,6 +121,34 @@ To run the pre-commit linters (Ruff and MyPy):
 ```bash
 pre-commit run --all-files
 ```
+
+## Using crossbridge with an AI agent
+
+The `crossbridge-models` skill (installed as above) turns a coding agent into a guide for
+contraction models. It
+
+- checks that crossbridge is installed (by its models, not its version string), and what else the
+  plan needs (numba, gotranx and a cell model, zero-mech, dolfinx with fenicsx-pulse or
+  simcardemsx);
+- asks you, one question at a time, about your goal, the tissue, where the calcium and the
+  sarcomere length come from, and how many cells;
+- proposes alternatives with measured trade-offs (which of the nine models, at what cost; which
+  parameter set; segregated coupling with the active stiffness or a monolithic one; one- or
+  two-way calcium coupling; the class or code generated from its `.ode` file) and recommends one;
+- writes the simulation as a script, checks the tension, its convergence in `dt` and its physics,
+  and hands over the numbers with the units at every boundary;
+- knows the common pitfalls (calcium in mM, skinned-cell default parameters, `Ta_max` ignored by
+  most models, misspelled parameters ignored, segregated coupling without `Ka`, troponin buffered
+  twice);
+- never installs anything without asking.
+
+Describe what you want, for example
+
+> Run an isometric twitch with the Land model driven by a ToR-ORd calcium transient
+
+and the agent loads the skill on its own; or invoke it explicitly (`/crossbridge:crossbridge-models`
+in Claude Code, `/crossbridge-models` if you copied the folder). Update it with
+`/plugin marketplace update crossbridge` or `npx skills update`.
 
 ## License
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.

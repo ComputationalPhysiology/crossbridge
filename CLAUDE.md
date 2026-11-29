@@ -249,6 +249,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   not part of the installable package (`tool.setuptools.packages.find` only picks up `src/`) —
   treat `new_models/` as read-only ground truth when checking a port's numerics.
 
+## Agent skill
+
+- `plugins/crossbridge/skills/crossbridge-models/` is an agent skill (Agent Skills format) for
+  users of the package, packaged as a Claude Code plugin with this repository as its marketplace
+  (`.claude-plugin/marketplace.json`). `plugin.json` has no `version` on purpose: installs follow
+  the repository's commits, so a release needs no change to it.
+- `tests/test_agent_skill.py` checks that every crossbridge name, keyword argument, method, model
+  name, `params` key, gotranx scheme, `.ode` file and repository path the skill uses exists, and
+  that every model in `MODEL_REGISTRY` has a row in the skill's `models.md`. When you add or
+  rename a model, a parameter, a public function or a demo, update the skill in the same change.
+- The skill's numbers (costs, peak tensions, the coupling study) come from runs recorded in
+  `<!-- verified: ... -->` comments next to them in the skill's files; rerun them when a model's
+  numerics change.
+
 ## Documentation
 
 - Per-model background+references: `docs/models/*.md` (+ `index.md` overview). Per-demo
