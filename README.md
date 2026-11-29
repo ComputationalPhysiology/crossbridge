@@ -26,70 +26,81 @@ python3 -m pip install "crossbridge[docs]"   # Installs jupyter-book and sphinx 
 python3 -m pip install "crossbridge[all]"    # Installs everything
 ```
 
+### AI agent skill
+
+crossbridge ships an [agent skill](https://agentskills.io) that helps you choose and run a
+contraction model: it checks your environment, asks what you need the tension for (tissue, calcium
+source, length, scale), proposes a model and a coupling scheme, and builds and checks the
+simulation.
+
+- **Claude Code:** `/plugin marketplace add ComputationalPhysiology/crossbridge` then
+  `/plugin install crossbridge@crossbridge`
+- **Other agents** (Codex, Gemini CLI, GitHub Copilot, Cursor, OpenCode, ...):
+  `npx skills add ComputationalPhysiology/crossbridge --skill crossbridge-models`
+- **Manually:** copy [`plugins/crossbridge/skills/crossbridge-models`](https://github.com/ComputationalPhysiology/crossbridge/tree/main/plugins/crossbridge/skills/crossbridge-models)
+  into your agent's skills directory (e.g. `~/.claude/skills/`).
+
+See the section "Using crossbridge with an AI agent" below.
+
 ## Documentation
 Documentation is available at [https://computationalphysiology.github.io/crossbridge](https://computationalphysiology.github.io/crossbridge). It includes a user guide, API reference, and model background/references.
 
 ## Basic Usage
-To most basic usage its to solve for a single cell. The `RDQ18` class provides an `advance_ODE` method that takes in the time step, calcium concentration, and sarcomere length to update the internal state of the model. This can then be used to compute an active tension based on the fraction of permissive crossbridges.
+Every model takes the intracellular calcium concentration [µM] and the sarcomere length [µm], and
+returns the active tension [kPa]. One instance holds `num_cells` independent cells (for example the
+integration points of a mesh), vectorized with NumPy. An isometric twitch with `Land2017`:
 
 ```python
 import numpy as np
-from crossbridge import RDQ18, calcium_trace, sl_trace
-
-# Initialize a model with 1 cell
-num_cells = 1
-dt = 0.01
-dt_sarc = 2.5e-5
-sarcomere = RDQ18(num_cells=num_cells, Ta_max=60.0, params={"dt": dt_sarc})
-
-# Inputs
-t = np.arange(0, 1, dt)  # Time array [s]
-Ca = calcium_trace(t)
-SL = sl_trace(t)
-
-Ta = np.zeros((len(t), num_cells))  # Active tension array [kPa]
-# Advance the ODEs by one time step
-for i, (Cai, SLi) in enumerate(zip(Ca, SL)):
-    sarcomere.advance_ODE(dt, Cai, SLi)  # Advance the model by one time step)
-    Ta[i, :] = sarcomere.get_active_tension()  # Get the active tension for each cell
-
 import matplotlib.pyplot as plt
+from crossbridge import Land2017, calcium_trace
 
-fig, ax = plt.subplots(3, 1, sharex=True, figsize=(8, 6))
+dt = 1e-3  # [s]
+t = np.arange(0, 1, dt)
+Ca = calcium_trace(t)  # a synthetic calcium transient [µM]
+
+model = Land2017(num_cells=1)
+Ta = np.zeros_like(t)
+for i, Cai in enumerate(Ca):
+    model.advance_step(dt, Cai, 2.2)  # dt [s], calcium [µM], sarcomere length [µm]
+    Ta[i] = model.get_active_tension()[0]  # [kPa], one value per cell
+
+fig, ax = plt.subplots(2, 1, sharex=True)
 ax[0].plot(t, Ca)
-ax[0].set_ylabel("Calcium [uM]")
-ax[1].plot(t, SL)
-ax[1].set_ylabel("Sarcomere Length [um]")
-ax[2].plot(t, Ta)
-ax[2].set_ylabel("Active Tension [kPa]")
-ax[2].set_xlabel("Time [s]")
-fig.tight_layout()
+ax[0].set_ylabel("Calcium [µM]")
+ax[1].plot(t, Ta)
+ax[1].set_ylabel("Active tension [kPa]")
+ax[1].set_xlabel("Time [s]")
 plt.show()
 ```
-![Example Output](https://github.com/user-attachments/assets/4d07bea6-9f5d-4aae-a1df-2debe6199999)
 
+The tension peaks at 4.8 kPa. `Land2017`'s defaults are its calibration to skinned cells; for an
+intact cell's calcium transient use `Land2017.whole_organ_parameters()` or
+`Land2017.torord_land_parameters()` (`Land2017(num_cells=1, params=...)`). Any other model is used
+the same way, by class or by name (`crossbridge.get_model("Rice2008")`); a `params` key that is not
+in the model's `default_parameters()` raises `ValueError`.
 
 ## Coupling to Electrophysiology and Mechanics
-Most cellular and tissue-level simulations will require coupling the `RDQ18` model to electrophysiology and mechanics. The `advance_ODE` method is designed to be called at every time step of a larger simulation loop, allowing the sarcomere dynamics to evolve in response to changing calcium and length conditions.
-
-The calcium concentration can be either a scalar (if all cells/integration points are assumed to have the same calcium transient) or an array with one entry per cell/integration point. The sarcomere length can similarly be a scalar or an array. Below is a pseudo-code example of how this coupling might look in a larger simulation loop:
+In a coupled simulation the calcium comes from a cell model and the sarcomere length from a
+mechanics solver, both as a scalar or as one value per cell, and `advance_step` is called once per
+time step of the larger loop (it sub-steps internally, so 1 ms is fine):
 
 ```python
-...
-
-SL = np.full(num_cells, 2.2)  # Initial sarcomere length [um]
+model = Land2017(num_cells=num_cells, params=Land2017.torord_land_parameters())
 for t in time_steps:
-    # Compute calcium from electrophysiology model
-    Cai = compute_calcium(t)
-    sarcomere.advance_ODE(dt, Cai, SL)
-    # Compute active tension and update mechanics
-    active_tension = sarcomere.get_active_tension()
-    # Update mechanics model with new active tension
-    # and compute new sarcomere length (SL) based on
-    # the mechanical response of the tissue
-    SL = compute_new_length(active_tension, SL)
-...
+    Cai = 1000.0 * compute_calcium(t)  # a cell model's calcium, mM -> µM
+    model.advance_step(dt, Cai, SL_ref * stretch)  # dt in s, not ms
+    Ta = model.get_active_tension()
+    Ka = model.get_active_stiffness()
+    stretch = solve_mechanics(Ta, Ka)
 ```
+
+Cell models (for example from [gotranx](https://finsberg.github.io/gotranx) or
+[odezoo](https://computationalphysiology.github.io/odezoo)) usually work in ms and mM; convert at
+the boundary. Pass the active stiffness `Ka` to the mechanics solve as well: a segregated scheme
+that holds the tension fixed oscillates, and more so at smaller time steps. For two-way calcium
+coupling, `get_calcium_binding_rate()` gives the troponin flux to hand back to the cell model. See
+the [documentation](https://computationalphysiology.github.io/crossbridge) for both.
 
 ## Examples & Demos
 
@@ -105,6 +116,34 @@ To run the pre-commit linters (Ruff and MyPy):
 ```bash
 pre-commit run --all-files
 ```
+
+## Using crossbridge with an AI agent
+
+The `crossbridge-models` skill (installed as above) turns a coding agent into a guide for
+contraction models. It
+
+- checks that crossbridge is installed (by its models, not its version string), and what else the
+  plan needs (numba, gotranx and a cell model, zero-mech, dolfinx with fenicsx-pulse or
+  simcardemsx);
+- asks you, one question at a time, about your goal, the tissue, where the calcium and the
+  sarcomere length come from, and how many cells;
+- proposes alternatives with measured trade-offs (which of the nine models, at what cost; which
+  parameter set; segregated coupling with the active stiffness or a monolithic one; one- or
+  two-way calcium coupling; the class or code generated from its `.ode` file) and recommends one;
+- writes the simulation as a script, checks the tension, its convergence in `dt` and its physics,
+  and hands over the numbers with the units at every boundary;
+- knows the common pitfalls (calcium in mM, skinned-cell default parameters, `Ta_max` ignored by
+  most models, misspelled parameters ignored, segregated coupling without `Ka`, troponin buffered
+  twice);
+- never installs anything without asking.
+
+Describe what you want, for example
+
+> Run an isometric twitch with the Land model driven by a ToR-ORd calcium transient
+
+and the agent loads the skill on its own; or invoke it explicitly (`/crossbridge:crossbridge-models`
+in Claude Code, `/crossbridge-models` if you copied the folder). Update it with
+`/plugin marketplace update crossbridge` or `npx skills update`.
 
 ## License
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.

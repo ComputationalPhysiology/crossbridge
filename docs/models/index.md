@@ -1,8 +1,7 @@
 # The Mathematical Models
 
 `crossbridge` implements several reduced-order models of cardiac myofilament activation, all
-sharing a common interface (see ["Choosing a Model"](#choosing-a-model) in the
-main README) so that a coupled electromechanics simulation can swap between them with minimal
+sharing a common interface (see ["Choosing a Model"](#choosing-a-model) below) so that a coupled electromechanics simulation can swap between them with minimal
 code changes.
 
 - **[RDQ18](rdq18.md)** — a spatially explicit Markov-chain-derived ODE model with
@@ -72,6 +71,11 @@ from crossbridge import get_model
 ModelClass = get_model("RDQ20MF")  # or "RDQ18", "Land2017", "Lewalle2024", "Tewari2016", "Marzban2020", "Musgrave2025", "Rice2008", "Tran2010"
 sarcomere = ModelClass(num_cells=100, params={"SL0": 2.0})
 ```
+
+`params` overrides any of the model's `default_parameters()`; a key that is not one of them
+raises `ValueError` (RDQ18, which has no `SL0`, would reject this one). Calcium, sarcomere length
+and velocity passed to `advance_step` must be finite: a NaN or an infinity raises `ValueError`
+before the state changes.
 
 ## Active stiffness and stable coupling
 
@@ -217,9 +221,10 @@ Lewalle2024's two string parameters are numbers in its file:
 
 A file holds the model's equations; the class integrates them with its own scheme.
 `tests/test_ode_files.py` checks the contract for every file, and checks each file against its
-class, as each model's page describes. gotranx's own schemes are first order in the time step, so
-code generated from a file and stepped at the 1 ms step the Land family takes is less accurate
-than the class.
+class, as each model's page describes. Code generated from a file is only as accurate as the
+scheme it is generated with: stepped at the 1 ms the Land family takes, Land2017's code is 12 % of
+the peak tension from the class with the first-order `generalized_rush_larsen`, and 0.46 % with
+the second-order `rush_larsen_2` (gotranx ≥ 2.10), which is the one to use at that step.
 
 ## References
 

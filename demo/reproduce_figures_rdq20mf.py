@@ -21,7 +21,7 @@ Notes on parameterisation:
     qualitative shape used in the paper (peak ≈ 0.8 µM, longer duration).
 
 Run:
-    python demo/reproduce_figures_rdq20mf.py [--show]
+    python demo/reproduce_figures_rdq20mf.py [--save]   # figures to PNG files; without, plt.show()
 """
 
 import numpy as np
@@ -384,10 +384,13 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Reproduce RDQ20-MF paper figures.")
-    parser.add_argument("--show", action="store_true",
-                        help="Display figures interactively instead of saving.")
-    args = parser.parse_args()
-    save = not args.show
+    parser.add_argument(
+        "--save",
+        action="store_true",
+        help="Save figures to PNG files instead of displaying them interactively.",
+    )
+    args, _ = parser.parse_known_args()
+    save = args.save
 
     print("=" * 60)
     print("RDQ20-MF Figure Reproduction")

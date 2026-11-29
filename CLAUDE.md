@@ -25,7 +25,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   a subclass missing one fails loudly at instantiation rather than silently returning something
   wrong. `get_calcium_binding_rate()` is concrete on the base and needs no per-model work, but
   each model's stepping entry point **must** call `self._begin_step(dt)` before mutating state,
-  and its `reset()` must clear `_last_dt`.
+  and its `reset()` must clear `_last_dt`. Each `__init__` builds `self.p` with
+  `self._parameters(params)` (raises `ValueError` on a key not in `default_parameters()`), and
+  each stepping entry point calls `self._check_inputs(Ca_val, SL_vals, dSL_vals)` before
+  `_begin_step` (raises on a non-finite input, state untouched); `tests/test_inputs.py` runs both
+  over the registry. `Land2017.whole_organ_parameters()` (Table B) and `torord_land_parameters()`
+  (Margara et al. 2021) are its intact-muscle sets.
 - **Adding a new model** — do all of: implement the class in `src/crossbridge/<name>.py`; register
   it in `MODEL_REGISTRY` and `__all__` in `src/crossbridge/__init__.py`; add `docs/models/<name>.md`
   and list it in `_toc.yml`; add an `automodule` block to `docs/api.rst`; write
@@ -248,6 +253,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   code for Rice2008; untracked, **no licence, never commit or copy from it**) and root `main.py` are reference/scratch material,
   not part of the installable package (`tool.setuptools.packages.find` only picks up `src/`) —
   treat `new_models/` as read-only ground truth when checking a port's numerics.
+
+## Agent skill
+
+- `plugins/crossbridge/skills/crossbridge-models/` is an agent skill (Agent Skills format) for
+  users of the package, packaged as a Claude Code plugin with this repository as its marketplace
+  (`.claude-plugin/marketplace.json`). `plugin.json` has no `version` on purpose: installs follow
+  the repository's commits, so a release needs no change to it.
+- `tests/test_agent_skill.py` checks that every crossbridge name, keyword argument, method, model
+  name, `params` key, gotranx scheme, `.ode` file and repository path the skill uses exists, and
+  that every model in `MODEL_REGISTRY` has a row in the skill's `models.md`. When you add or
+  rename a model, a parameter, a public function or a demo, update the skill in the same change.
+- The skill's numbers (costs, peak tensions, the coupling study) come from runs recorded in
+  `<!-- verified: ... -->` comments next to them in the skill's files; rerun them when a model's
+  numerics change.
 
 ## Documentation
 

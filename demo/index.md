@@ -3,7 +3,7 @@
 The `demo/` folder contains several scripts demonstrating how to couple the `crossbridge` model to different physics scales:
 
 ## 1. Reproducing the Papers (`reproduce_figures.py`, `reproduce_figures_rdq20mf.py`, `reproduce_figures_land2017.py`, `reproduce_figures_lewalle2024.py`, `reproduce_figures_tewari2016.py`, `reproduce_figures_marzban2020.py`, `reproduce_figures_musgrave2025.py`, `reproduce_figures_rice2008.py`, `reproduce_figures_tran2010.py`)
-Run each standalone model to recreate the original validation figures/results from its paper.
+Run each standalone model to recreate the original validation figures/results from its paper. Every script (this section and the model comparison below) shows its figures with `plt.show()`; pass `--save` to write them as PNG files in the current folder instead, e.g. `python demo/reproduce_figures_land2017.py --save`.
 * **RDQ18 / RDQ20MF — Steady State:** Computes force-calcium relationships, length-dependent activation, and Hill curves.
 * **RDQ18 / RDQ20MF — Dynamic Twitches:** Simulates twitches under varying calcium transients and fixed sarcomere lengths.
 * **RDQ18 — Tension Redevelopment ($k_{tr}$):** Simulates sudden crossbridge detachment and subsequent exponential recovery.
@@ -16,11 +16,11 @@ Run each standalone model to recreate the original validation figures/results fr
 * **Lewalle2024:** Steady-state force-pCa curves at two sarcomere lengths, the length dependence of active tension (Frank-Starling), and isometric twitches at different SL — showing that myosin OFF-state feedback on total force alone reproduces length-dependent activation (see the script's docstring for what is/isn't a literal figure reproduction, since some of the paper's figures compare against an unimplemented baseline model).
 
 ## 2. Model Comparison (`compare_models.py`)
-Drives all three models (`RDQ18`, `RDQ20MF`, `Lewalle2024`) through the same calcium transient
+Drives every model in `MODEL_REGISTRY` through the same calcium transient
 and sarcomere-length protocol via the `get_model()` registry, to demonstrate that a coupling loop
 written against the shared `advance_step`/`get_active_tension` interface works unchanged when the
 model class is swapped. Compares twitch kinetics (raw and peak-normalized) and length-dependent
-activation (normalized to a common reference SL) across the three models.
+activation (each model at its half-activating calcium, normalized to a common reference SL).
 
 ## 3. Coupled 0D Electromechanics (`holzapfel_torord_*.py`)
 These demos couple the `RDQ18` model to a cell-level electrophysiology model (ToRORd) and a macro-scale tissue mechanics model (`zero_mech` with Holzapfel-Ogden materials).

@@ -353,9 +353,7 @@ class Rice2008(CardiacActivationModel):
         """
         super().__init__(int(num_cells), Ta_max, params)
 
-        self.p = type(self).default_parameters()
-        if params:
-            self.p.update(params)
+        self.p = self._parameters(params)
         self.dt = self.p["dt"]
         self._set_constants()
         self.reset()
@@ -756,6 +754,7 @@ class Rice2008(CardiacActivationModel):
             crossbridges. If None, estimated from the sarcomere length
             recorded on the previous call (zero on the first).
         """
+        self._check_inputs(Ca_val, SL_vals, dSL_vals)
         self._begin_step(dt)
         n = self.num_cells
 

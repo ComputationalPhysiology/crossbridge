@@ -55,13 +55,7 @@ from crossbridge import Land2017, calcium_trace
 #: Table B's "Whole organ model value" column -- the parameters the paper
 #: changes from the skinned-myocyte calibration to represent intact muscle
 #: (Sec. 3.5), used only for Fig D below.
-WHOLE_ORGAN_PARAMS = {
-    "ca50_ref": 0.805,  # [uM]
-    "nTm": 5.0,
-    "kuw": 182.0,  # [s^-1] (0.182/ms)
-    "kws": 12.0,  # [s^-1] (0.012/ms)
-    "Tref": 120000.0,  # [Pa] (120 kPa)
-}
+WHOLE_ORGAN_PARAMS = Land2017.whole_organ_parameters()
 
 
 # %% [markdown]
@@ -308,7 +302,7 @@ def plot_figD_isometric_twitch(save=True):
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Reproduce Lewalle2024 paper results.")
+    parser = argparse.ArgumentParser(description="Reproduce Land2017 paper results.")
     parser.add_argument(
         "--save",
         action="store_true",

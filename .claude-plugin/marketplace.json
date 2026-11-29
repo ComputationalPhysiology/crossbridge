@@ -1,0 +1,16 @@
+{
+  "name": "crossbridge",
+  "owner": {
+    "name": "Henrik Finsberg"
+  },
+  "metadata": {
+    "description": "Agent skill for crossbridge, reduced-order cardiac myofilament contraction models"
+  },
+  "plugins": [
+    {
+      "name": "crossbridge",
+      "source": "./plugins/crossbridge",
+      "description": "Choose, run and couple cardiac contraction models with crossbridge (Land2017, Lewalle2024, Rice2008, RDQ18, ...)"
+    }
+  ]
+}

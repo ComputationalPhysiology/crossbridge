@@ -126,9 +126,7 @@ class Land2017(CardiacActivationModel):
         """
         super().__init__(int(num_cells), Ta_max, params)
 
-        self.p = type(self).default_parameters()
-        if params:
-            self.p.update(params)
+        self.p = self._parameters(params)
 
         p = self.p
         self.dt = p["dt"]
@@ -189,11 +187,10 @@ class Land2017(CardiacActivationModel):
         [Ca2+] parameters are in uM, matching this package's convention for
         Ca_val elsewhere (RDQ18, RDQ20MF).
 
-        The paper also reports a "Whole organ model value" column for
-        `ca50_ref` (0.805 uM), `nTm` (5), `kuw` (0.182/ms), `kws`
-        (0.012/ms), and `Tref` (120 kPa), used in Sec. 3.5-3.6 to represent
-        intact rather than skinned myocytes; pass these as `params` to
-        reproduce that calibration (see `demo/reproduce_figures_land2017.py`).
+        These are a calibration to skinned myocytes, half-activated at
+        ~2.5 uM: an intact cell's calcium transient (peak ~0.4-0.6 uM) gives
+        almost no tension with them. For intact muscle use
+        `whole_organ_parameters()` or `torord_land_parameters()`.
         """
         p: dict = {}
         # Numerical: a *suggested* coupling dt. The ODE integration itself
@@ -242,6 +239,40 @@ class Land2017(CardiacActivationModel):
         p["Ca0"] = 0.1  # [uM]
 
         return p
+
+    @classmethod
+    def whole_organ_parameters(cls) -> dict:
+        """
+        Table B's "Whole organ model value" column of Land et al. (2017): the
+        defaults with `ca50_ref` 0.805 uM, `nTm` 5, `kuw` 182/s, `kws` 12/s and
+        `Tref` 120 kPa, the paper's recalibration to intact muscle (Sec. 3.5-3.6),
+        fitted to a human calcium transient peaking at ~0.6 uM (its Fig. 6). Use it
+        to reproduce the paper's intact and whole-organ results
+        (`demo/reproduce_figures_land2017.py`).
+        """
+        return {
+            **cls.default_parameters(),
+            "ca50_ref": 0.805,  # [uM]
+            "nTm": 5.0,
+            "kuw": 182.0,  # [s^-1] (0.182/ms)
+            "kws": 12.0,  # [s^-1] (0.012/ms)
+            "Tref": 120000.0,  # [Pa] (120 kPa)
+        }
+
+    @classmethod
+    def torord_land_parameters(cls) -> dict:
+        """
+        The Land model's values in Margara et al. (2021)'s coupled ToR-ORd-Land
+        model: `whole_organ_parameters()` with `nTm` 2.4 and `ku` 40/s
+        (0.04/ms), which they recalibrated so that ToR-ORd's (and ORd's) calcium
+        transient, smaller and earlier than the one Land et al. used, gives a
+        physiological twitch. Use it when the calcium comes from one of those
+        cell models; with another, neither intact set is calibrated to it, so
+        check the twitch (time to peak 147-172 ms, Land et al.'s target) and
+        refit `nTm` and `ku` if needed. The slow `ku` makes the first ~300 ms
+        after `reset()` a start-up transient: run a beat first.
+        """
+        return {**cls.whole_organ_parameters(), "nTm": 2.4, "ku": 40.0}
 
     # ------------------------------------------------------------------
     # Force / length-dependence helpers
@@ -304,6 +335,7 @@ class Land2017(CardiacActivationModel):
             Sarcomere length rate of change [um/s]. If None, estimated from
             the sarcomere length recorded on the previous call.
         """
+        self._check_inputs(Ca_val, SL_vals, dSL_vals)
         self._begin_step(dt)
 
         n = self.num_cells
