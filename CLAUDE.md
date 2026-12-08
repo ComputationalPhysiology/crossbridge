@@ -95,6 +95,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   which missed or multiplied tenfold any length change shorter than 1 ms and made a 1 ms
   staircase; `test_fast_stretch_response_does_not_depend_on_when_it_falls` pins the fix. Tests
   that check a model's own dynamics still step at `model.dt`.
+- `src/crossbridge/myofilament.py`: `ActivationModel`, a `runtime_checkable` `Protocol` with the part
+  of the interface a caller needs (`num_cells`, `p` and the stepping, reading and state methods;
+  `num_cells` and `p` are read-only properties there so that a `dict` attribute satisfies them),
+  which every registry class and models written elsewhere satisfy without subclassing; and `Myofilament`, a model behind `ca_scale`, `force_scale` and `rate_scale` with an
+  optional `buffer` model reporting the calcium binding rate, which satisfies the protocol itself.
+  `tests/test_myofilament.py` pins each factor against the bare model (`rate_scale` is a longer
+  step at a slower velocity, to 1e-12).
+- `src/crossbridge/protocols/`: experiments for any `ActivationModel`. `Cells` (one instance, with
+  `health()`), `steady.py` (`force_calcium`, `length_tension`), `length.py` (`drive`,
+  `length_segments`, `complex_modulus`, `isovelocity`), `analysis.py` (summaries, `recovery_rate`,
+  `fit_force_velocity`). Protocols that need fresh cells take a factory `make(n)`. The Land2017
+  figure script uses them for Figs B-D, bit-identical to its hand-written loops.
+  `length_segments` sets step i of a segment to `start + (end - start) * (i + 1) / n`, so a ramp
+  ends exactly on its length. `tests/test_protocols.py`.
 - Each model file (`rdq18.py`, `rdq20mf.py`, `land17.py`, `lewalle2024.py`, `tewari2016.py`,
   `marzban2020.py`, `musgrave2025.py`, `rice2008.py`, `tran2010.py`) is self-contained (Tran2010
   subclasses Rice2008 and reuses its integrator) and

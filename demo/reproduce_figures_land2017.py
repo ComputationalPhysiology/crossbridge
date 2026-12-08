@@ -51,6 +51,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from crossbridge import Land2017, calcium_trace
+from crossbridge.protocols import Cells, drive, force_calcium, length_segments
 
 #: Table B's "Whole organ model value" column -- the parameters the paper
 #: changes from the skinned-myocyte calibration to represent intact muscle
@@ -125,28 +126,15 @@ def plot_figA_passive_step_response(save=True):
 
 
 # %%
-def _run_steady_state(sl_values, ca_values, duration=3.0, params=None):
-    """Run a (SL, Ca) grid to steady state. Returns Ta, shape (n_SL, n_Ca), kPa."""
-    SL_grid, Ca_grid = np.meshgrid(sl_values, ca_values, indexing="ij")
-    SL_flat = SL_grid.flatten()
-    Ca_flat = Ca_grid.flatten()
-    n = len(SL_flat)
-
-    model = Land2017(num_cells=n, params=params)
-    dt = model.dt
-    for _ in range(int(duration / dt)):
-        model.advance_step(dt, Ca_flat, SL_flat)
-
-    return model.get_active_tension().reshape(SL_grid.shape)
-
-
 def plot_figB_force_pca(save=True):
     print("Generating Fig B -- Steady-state force-pCa (SL = 1.8, 2.0, 2.2 um)...")
 
     sl_levels = np.array([1.8, 2.0, 2.2])
     ca_levels = np.logspace(-1, 1.3, 50)  # 0.1-20 uM
 
-    ta = _run_steady_state(sl_levels, ca_levels, duration=3.0)
+    # one cell per (SL, Ca) pair, held 3 s: the protocols' steady force-calcium curves
+    fca = force_calcium(lambda n: Land2017(num_cells=n), ca_levels, sl_levels, hold=3.0)
+    ta = fca.tension  # shape (n_SL, n_Ca), kPa
 
     fig, ax = plt.subplots(figsize=(6, 5))
     colors = ["tab:green", "tab:blue", "tab:red"]
@@ -185,37 +173,23 @@ def plot_figB_force_pca(save=True):
 def plot_figC_quick_stretch(save=True):
     print("Generating Fig C -- Quick-stretch response...")
 
-    model = Land2017(num_cells=1)
+    cells = Cells(Land2017(num_cells=1))
     dt_fast = 1e-4
     SL0 = 1.9
     Ca = 3.0  # uM, held fixed throughout (isolates the length response)
 
-    # Settle to steady state at SL0
+    # Settle to steady state at SL0 (no velocity given: the model estimates it, here zero)
     for _ in range(int(3.0 / dt_fast)):
-        model.advance_step(dt_fast, Ca, np.array([SL0]))
+        cells.step(dt_fast, Ca, SL0, dsl=None)
 
     stretch_frac = 0.01
     SL1 = SL0 * (1.0 + stretch_frac)
-    n_ramp = 100  # 10 ms ramp
-    n_hold = 8000  # 0.8 s hold
-
-    t_arr = []
-    Ta_arr = []
-    t = 0.0
-    for i in range(n_ramp):
-        sl = SL0 + (SL1 - SL0) * (i + 1) / n_ramp
-        model.advance_step(dt_fast, Ca, np.array([sl]))
-        t += dt_fast
-        t_arr.append(t)
-        Ta_arr.append(model.get_active_tension()[0])
-    for _ in range(n_hold):
-        model.advance_step(dt_fast, Ca, np.array([SL1]))
-        t += dt_fast
-        t_arr.append(t)
-        Ta_arr.append(model.get_active_tension()[0])
-
-    t_arr = np.array(t_arr) - t_arr[0]
-    Ta_arr = np.array(Ta_arr)
+    # a 10 ms linear ramp, then 0.8 s held at the new length
+    trace = length_segments(
+        cells, Ca, SL0, [(0.01, SL1), (0.8, SL1)], dt_fast, given_velocity=False
+    )
+    t_arr = trace.t - trace.t[0]
+    Ta_arr = trace.tension[:, 0]
 
     fig, ax = plt.subplots(figsize=(7, 5))
     ax.plot(t_arr * 1000, Ta_arr, color="tab:red")
@@ -265,10 +239,8 @@ def plot_figD_isometric_twitch(save=True):
         return calcium_trace(t, c0=0.15, cmax=0.6, tau1=0.02, tau2=0.11, t0=0.05)
 
     Ca_t = ca_fn(t_arr)
-    Ta_hist = np.zeros((n_steps, len(sl_values)))
-    for i in range(n_steps):
-        model.advance_step(dt, float(Ca_t[i]), sl_values)
-        Ta_hist[i] = model.get_active_tension()
+    # one twitch per cell, each at its own fixed length
+    Ta_hist = drive(Cells(model), dt, Ca_t, sl_values)
 
     fig, axes = plt.subplots(2, 1, figsize=(7, 8), sharex=True)
     axes[0].plot(t_arr, Ca_t, color="black")

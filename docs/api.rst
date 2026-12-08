@@ -9,6 +9,30 @@ crossbridge
     :members:
 
 
+myofilament
+-----------
+
+.. automodule:: crossbridge.myofilament
+    :members:
+
+protocols
+---------
+
+.. automodule:: crossbridge.protocols
+    :members:
+
+.. automodule:: crossbridge.protocols.cells
+    :members:
+
+.. automodule:: crossbridge.protocols.steady
+    :members:
+
+.. automodule:: crossbridge.protocols.length
+    :members:
+
+.. automodule:: crossbridge.protocols.analysis
+    :members:
+
 rdq18
 -----
 

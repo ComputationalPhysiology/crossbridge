@@ -10,7 +10,8 @@ from .marzban2020 import Marzban2020
 from .musgrave2025 import Musgrave2025
 from .rice2008 import Rice2008
 from .tran2010 import Tran2010
-from . import utils
+from .myofilament import ActivationModel, Myofilament
+from . import protocols, utils
 from .utils import calcium_trace, sl_trace
 
 #: Maps a short model name to its class, so a model can be selected by name
@@ -73,6 +74,9 @@ __all__ = [
     "Musgrave2025",
     "Rice2008",
     "Tran2010",
+    "ActivationModel",
+    "Myofilament",
+    "protocols",
     "MODEL_REGISTRY",
     "get_model",
     "utils",

@@ -22,13 +22,23 @@ written against the shared `advance_step`/`get_active_tension` interface works u
 model class is swapped. Compares twitch kinetics (raw and peak-normalized) and length-dependent
 activation (each model at its half-activating calcium, normalized to a common reference SL).
 
-## 3. Coupled 0D Electromechanics (`holzapfel_torord_*.py`)
+## 3. Experimental Protocols (`protocols.py`)
+Applies every protocol of `crossbridge.protocols` to Land2017, Rice2008 (rabbit), RDQ20MF and
+Marzban2020, each read with its reader: force-calcium at two lengths (`force_calcium`), steady
+length-tension (`length_tension`), twitches at three lengths under one calcium transient (`Cells`,
+`drive`, `twitch_metrics`), tension redevelopment after release-restretch (`length_segments`,
+`recovery_rate`), the complex modulus (`complex_modulus`) and isovelocity force-velocity with a
+fitted hyperbola (`isovelocity`, `fit_force_velocity`). It ends with `Myofilament`, which puts a
+model behind calibration factors without changing the protocols. The Land2017 figure script uses
+the same functions for its Figs B-D.
+
+## 4. Coupled 0D Electromechanics (`holzapfel_torord_*.py`)
 These demos couple the `RDQ18` model to a cell-level electrophysiology model (ToRORd) and a macro-scale tissue mechanics model (`zero_mech` with Holzapfel-Ogden materials).
 * **`holzapfel_torord_isometric.py`**: Simulates an isometric contraction where the macroscopic tissue length is clamped ($\lambda=1.0$) and the resulting internal fiber stress is measured over time.
 * **`holzapfel_torord_isotonic.py`**: Simulates a fully unloaded free contraction where the active tension forces the tissue to shorten ($\lambda < 1.0$) against zero external stress.
 
-## 4. Finite Element Coupling (`fem.py`)
+## 5. Finite Element Coupling (`fem.py`)
 Demonstrates how to couple the point-wise `RDQ18` model to a full 3D Finite Element Method (FEM) mesh using `dolfinx` and `pulse`. It evaluates the sarcomere model over the integration points of a unit cube.
 
-## 5. Interactive Plotting (`interactive_plot.py`)
+## 6. Interactive Plotting (`interactive_plot.py`)
 An interactive `matplotlib` script that runs a single cell simulation in real-time, displaying the transient states, calcium inputs, and fraction of permissive states visually. This produce a similar plot as the one provided in the Matlab code of the original paper.
