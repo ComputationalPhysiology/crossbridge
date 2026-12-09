@@ -135,8 +135,9 @@ smaller step.
 
 ## A figure script runs and produces nothing
 
-**What happens:** `python demo/reproduce_figures_land2017.py` finishes without a figure on a
-machine without a display.
-**Why:** the figure scripts save only with `--save` and otherwise call `plt.show()`.
-**Do instead:** pass `--save`; the PNGs land in the current folder.
-<!-- verified: reproduce_figures_land2017.py with MPLBACKEND=Agg and no flag wrote nothing (4 s); compare_models.py --save wrote its two PNGs (about 100 s); --save in every reproduce_figures*.py and compare_models.py __main__ -->
+**What happens:** `python demo/reproduce_figures.py` or `demo/reproduce_figures_rdq20mf.py`
+finishes without a figure on a machine without a display.
+**Why:** those two save only with `--save` and otherwise call `plt.show()`. Every other figure
+script (the documentation's pages) always saves its PNGs and also shows them.
+**Do instead:** pass `--save` to those two; the PNGs land in the current folder.
+<!-- verified: reproduce_figures_land2017.py with MPLBACKEND=Agg wrote its four PNGs; --save in the __main__ of reproduce_figures.py and reproduce_figures_rdq20mf.py only -->

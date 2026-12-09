@@ -164,10 +164,11 @@
 # release at 30 degC, and the fastest lengthening is 4.96 um/s, in Fig. 7's
 # KSE 1 relengthening.
 #
-# This can also be run as a standalone script, saving each figure to a PNG
-# file instead of displaying it inline:
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
 # ```bash
-# python demo/reproduce_figures_rice2008.py --save
+# MPLBACKEND=Agg python demo/reproduce_figures_rice2008.py
 # ```
 
 # %%
@@ -189,13 +190,11 @@ AMPLITUDES = np.array([1.45, 1.25, 1.15, 1.05, 0.95, 0.85])
 KSE_VALUES = np.array([50.0, 10.0, 5.0, 3.0, 2.0, 1.4, 1.0])
 
 
-def _save_or_show(fig, fname, save):
-    plt.tight_layout()
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
     plt.close(fig)
 
 
@@ -246,8 +245,7 @@ def _half_duration(t, y):
 # 2.25 um, which limits it to about 2.3 um (Eqs. 47-49).
 
 # %%
-def plot_fig1(save=True):
-    print("Generating Fig. 1 -- overlap fractions and passive force...")
+def plot_fig1():
     SL = np.linspace(1.4, 2.4, 201)
     thick, thin = Rice2008(1)._overlap(SL)
     trabecula = passive_force(SL)
@@ -270,7 +268,11 @@ def plot_fig1(save=True):
         ax.legend(fontsize="small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 1B-C: sarcomere geometry and passive force (Rice2008), cf. paper Fig. 1")
-    _save_or_show(fig, "rice2008_fig1_geometry.png", save)
+    _save_and_show(fig, "rice2008_fig1_geometry.png")
+
+
+# %%
+plot_fig1()
 
 
 # %% [markdown]
@@ -343,8 +345,7 @@ def static_balance(pCa, residuals):
     return roots
 
 
-def plot_fig3(save=True):
-    print("Generating Fig. 3 -- steady states (about a minute)...")
+def plot_fig3():
     fig, axes = plt.subplots(3, 1, figsize=(7, 12))
     curve = np.linspace(4.5, 7.0, 400)
 
@@ -402,7 +403,11 @@ def plot_fig3(save=True):
         ax.legend(fontsize="x-small", loc="best")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 3: steady states, 22.5 degC (Rice2008), cf. paper Fig. 3")
-    _save_or_show(fig, "rice2008_fig3_steady_states.png", save)
+    _save_and_show(fig, "rice2008_fig3_steady_states.png")
+
+
+# %%
+plot_fig3()
 
 
 # %% [markdown]
@@ -566,8 +571,7 @@ def _eq41(F, Vmax, a, b):
     return (a * Vmax - b * F) / (F + a)
 
 
-def plot_fig4(save=True):
-    print("Generating Fig. 4 -- quick releases and force-velocity...")
+def plot_fig4():
     release = 0.65
 
     def calcium(t):  # Data S1's step: 0.1 uM, then 10 uM rising in 8 ms from 0.5 s
@@ -612,7 +616,11 @@ def plot_fig4(save=True):
     for ax in axes:
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 4: quick releases and force-velocity relations (Rice2008), cf. paper Fig. 4")
-    _save_or_show(fig, "rice2008_fig4_force_velocity.png", save)
+    _save_and_show(fig, "rice2008_fig4_force_velocity.png")
+
+
+# %%
+plot_fig4()
 
 
 # %% [markdown]
@@ -628,8 +636,7 @@ def plot_fig4(save=True):
 # 19). Durations run from 50% activation to 50% relaxation.
 
 # %%
-def plot_fig5(save=True):
-    print("Generating Fig. 5 -- isosarcometric twitches...")
+def plot_fig5():
     sls = np.array([1.8, 1.9, 2.0, 2.1, 2.2, 2.3])
     SL = np.r_[sls, np.full(len(AMPLITUDES), 2.2)]  # A: SL at 1.45 uM; B: amplitude at 2.2 um
     amplitude = np.r_[np.full(len(sls), 1.45), AMPLITUDES]
@@ -671,7 +678,11 @@ def plot_fig5(save=True):
         ax.legend(fontsize="x-small", loc="upper left")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 5: isosarcometric twitches, 22.5 degC (Rice2008), cf. paper Fig. 5")
-    _save_or_show(fig, "rice2008_fig5_twitches.png", save)
+    _save_and_show(fig, "rice2008_fig5_twitches.png")
+
+
+# %%
+plot_fig5()
 
 
 # %% [markdown]
@@ -690,8 +701,7 @@ def _fig6_run(dt):
     return simulate_muscle(lambda t: rice_calcium(t, amplitude=AMPLITUDES), 1.0, 1.9, dt=dt)
 
 
-def plot_fig6(save=True):
-    print("Generating Fig. 6 -- unloaded cell shortening...")
+def plot_fig6():
     run = _fig6_run(1e-4)
     t, SL = run["t"], run["SL"]
     report_velocities(run, "Fig. 6")
@@ -723,7 +733,11 @@ def plot_fig6(save=True):
         ax.legend(fontsize="x-small", loc="upper left" if ax is axes[0] else "upper right")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 6: cell shortening twitches, 22.5 degC (Rice2008), cf. paper Fig. 6")
-    _save_or_show(fig, "rice2008_fig6_cell_shortening.png", save)
+    _save_and_show(fig, "rice2008_fig6_cell_shortening.png")
+
+
+# %%
+plot_fig6()
 
 
 # %% [markdown]
@@ -744,8 +758,7 @@ def plot_fig6(save=True):
 # at rest, and less as the sarcomeres shorten.
 
 # %%
-def plot_fig7(save=True):
-    print("Generating Fig. 7 -- fixed-length twitches with a series spring...")
+def plot_fig7():
     run = simulate_muscle(rice_calcium, 1.0, 2.2, KSE=KSE_VALUES)
     t, SL = run["t"], run["SL"]
     report_velocities(run, "Fig. 7")
@@ -776,7 +789,11 @@ def plot_fig7(save=True):
         ax.legend(fontsize="x-small", loc="lower right" if ax is axes[0] else "upper right")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 7: fixed-length twitches, SL 2.2 um, 22.5 degC (Rice2008), cf. paper Fig. 7")
-    _save_or_show(fig, "rice2008_fig7_series_spring.png", save)
+    _save_and_show(fig, "rice2008_fig7_series_spring.png")
+
+
+# %%
+plot_fig7()
 
 
 # %% [markdown]
@@ -839,8 +856,7 @@ def ktr(amplitudes, TmpC):
     return t, F, F[before], fits
 
 
-def plot_fig8(save=True):
-    print("Generating Fig. 8 -- tension redevelopment (Ktr, about half a minute)...")
+def plot_fig8():
     fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
 
     amplitudes = np.array([10.0, 1.0, 0.85, 0.75, 0.65])
@@ -872,31 +888,8 @@ def plot_fig8(save=True):
     for ax in axes:
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 8: tension redevelopment at SL 2.2 um (Rice2008), cf. paper Fig. 8")
-    _save_or_show(fig, "rice2008_fig8_ktr.png", save)
+    _save_and_show(fig, "rice2008_fig8_ktr.png")
 
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Reproduce the figures of Rice et al. (2008).")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    print("=" * 60)
-    print("Rice2008 (rat myofilament) Figure Reproduction")
-    print("=" * 60)
-
-    plot_fig1(save=args.save)
-    plot_fig3(save=args.save)
-    plot_fig4(save=args.save)
-    plot_fig5(save=args.save)
-    plot_fig6(save=args.save)
-    plot_fig7(save=args.save)
-    plot_fig8(save=args.save)
-
-    print("\nDone.")
+plot_fig8()

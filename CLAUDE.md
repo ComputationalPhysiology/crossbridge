@@ -95,6 +95,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   which missed or multiplied tenfold any length change shorter than 1 ms and made a 1 ms
   staircase; `test_fast_stretch_response_does_not_depend_on_when_it_falls` pins the fix. Tests
   that check a model's own dynamics still step at `model.dt`.
+- `src/crossbridge/myofilament.py`: `ActivationModel`, a `runtime_checkable` `Protocol` with the part
+  of the interface a caller needs (`num_cells`, `p` and the stepping, reading and state methods;
+  `num_cells` and `p` are read-only properties there so that a `dict` attribute satisfies them),
+  which every registry class and models written elsewhere satisfy without subclassing; and `Myofilament`, a model behind `ca_scale`, `force_scale` and `rate_scale` with an
+  optional `buffer` model reporting the calcium binding rate, which satisfies the protocol itself.
+  `tests/test_myofilament.py` pins each factor against the bare model (`rate_scale` is a longer
+  step at a slower velocity, to 1e-12). `p["SL0"]` is optional: RDQ18 has none (its `Ka` is
+  zero), so `Cells` and `Myofilament` read it only for `strain_reference` / the stretch methods;
+  a `runtime_checkable` Protocol checks only that attributes exist, which is why
+  `test_every_model_runs_*` drive every registry model through both.
+- `src/crossbridge/protocols/`: experiments for any `ActivationModel`. `Cells` (one instance, with
+  `health()`), `steady.py` (`force_calcium`, `length_tension`), `length.py` (`drive`,
+  `length_segments`, `complex_modulus`, `isovelocity`), `analysis.py` (summaries, `recovery_rate`,
+  `fit_force_velocity`). Protocols that need fresh cells take a factory `make(n)`. The Land2017
+  figure script uses them for Figs B-D, bit-identical to its hand-written loops.
+  `length_segments` sets step i of a segment to `start + (end - start) * (i + 1) / n`, so a ramp
+  ends exactly on its length. `tests/test_protocols.py`.
 - Each model file (`rdq18.py`, `rdq20mf.py`, `land17.py`, `lewalle2024.py`, `tewari2016.py`,
   `marzban2020.py`, `musgrave2025.py`, `rice2008.py`, `tran2010.py`) is self-contained (Tran2010
   subclasses Rice2008 and reuses its integrator) and
@@ -280,6 +297,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Demos
 
+- The demos listed in `_toc.yml` are jupytext notebooks (`# %%` cells) executed by the docs build,
+  written to be read: each section's markdown, then its code, then the cell that draws its figure
+  (a call such as `plot_fig2()` straight after the `def`), so the figure lands in its section. No
+  `if __name__ == "__main__"` block or argparse. Each figure goes through `_save_and_show`, which
+  saves the PNG in the current folder and calls `plt.show()` (a no-op with `MPLBACKEND=Agg`).
+  `reproduce_figures.py` and `reproduce_figures_rdq20mf.py` are plain scripts outside the docs,
+  still with `--save`.
 - `holzapfel_torord_isometric.py` / `_isotonic.py`: couple `RDQ18` to a ToRORd EP model and
   `zero_mech` (Holzapfel-Ogden tissue mechanics). Running them generates
   `demo/ToRORd_dynCl_endo.{cellml,ode,py}` (downloaded/code-generated via `gotranx`, not

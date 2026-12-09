@@ -38,10 +38,11 @@
 # steady-state pCa50 to 0.01. Twitches peak 7-9 ms later than the paper's
 # model at every frequency.
 #
-# This can also be run as a standalone script, saving each figure to a PNG
-# file instead of displaying it inline:
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
 # ```bash
-# python demo/reproduce_figures_marzban2020.py --save
+# MPLBACKEND=Agg python demo/reproduce_figures_marzban2020.py
 # ```
 
 # %%
@@ -86,13 +87,11 @@ SHAM = {"MgATP": 8.3, "MgADP": 0.054, "Pi": 1.47}
 TAC = {"MgATP": 7.0, "MgADP": 0.041, "Pi": 2.36}
 
 
-def _save_or_show(fig, fname, save):
-    plt.tight_layout()
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
     plt.close(fig)
 
 
@@ -142,8 +141,7 @@ def run_twitches(model_class, frequencies, sarcomere_lengths, params=None, durat
 
 
 # %%
-def plot_fig3_janssen_fit(save=True):
-    print("Generating Fig. 3 -- calcium transients and the force-frequency-length fit...")
+def plot_fig3_janssen_fit():
     freqs = np.array(sorted(PAPER_MODEL_FREQ))
     sls = np.array(sorted(PAPER_MODEL_SL))
     _, by_freq = run_twitches(Marzban2020, freqs, [2.2] * len(freqs))
@@ -176,7 +174,11 @@ def plot_fig3_janssen_fit(save=True):
     panel(5, freqs, by_freq[:, 1], column(PAPER_MODEL_FREQ, 1), column(JANSSEN_DATA_FREQ, 1), "frequency [Hz]", r"T$_{dev}$ [kPa]", (0, 100))
     panel(6, freqs, by_freq[:, 2], column(PAPER_MODEL_FREQ, 2), column(JANSSEN_DATA_FREQ, 2), "frequency [Hz]", "TTP [ms]", (0, 75))
     fig.suptitle("Fig. 3: fit to Janssen et al. (2002) (Marzban2020, SL = 2.2 um unless given), cf. paper Fig. 3")
-    _save_or_show(fig, "marzban2020_fig3_janssen_fit.png", save)
+    _save_and_show(fig, "marzban2020_fig3_janssen_fit.png")
+
+
+# %%
+plot_fig3_janssen_fit()
 
 
 # %% [markdown]
@@ -191,8 +193,7 @@ def plot_fig3_janssen_fit(save=True):
 
 
 # %%
-def plot_steady_state(save=True):
-    print("Generating the steady-state force-pCa relation...")
+def plot_steady_state():
     sls = np.array([1.9, 2.3])
     caption = {1.9: (5.89, 4.63), 2.3: (6.001, 4.47)}
     cas = np.geomspace(0.1, 20.0, 40)
@@ -212,7 +213,11 @@ def plot_steady_state(save=True):
     ax.set_title("Steady-state force-calcium relation (Marzban2020)\ncf. paper Fig. 3 caption")
     ax.legend(fontsize="x-small", loc="upper left")
     ax.grid(True, alpha=0.2)
-    _save_or_show(fig, "marzban2020_steady_state.png", save)
+    _save_and_show(fig, "marzban2020_steady_state.png")
+
+
+# %%
+plot_steady_state()
 
 
 # %% [markdown]
@@ -228,8 +233,7 @@ def plot_steady_state(save=True):
 
 
 # %%
-def plot_off_state(save=True):
-    print("Generating the OFF-state figure...")
+def plot_off_state():
     sls = [1.9, 2.0, 2.1, 2.2]
     colors = ["tab:green", "tab:blue", "tab:red", "black"]
     with_force, m_with = run_twitches(Marzban2020, [4.0] * 4, sls)
@@ -249,7 +253,11 @@ def plot_off_state(save=True):
         ax.legend(fontsize="small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Force-dependent recruitment from the myosin OFF state (Marzban2020)")
-    _save_or_show(fig, "marzban2020_off_state.png", save)
+    _save_and_show(fig, "marzban2020_off_state.png")
+
+
+# %%
+plot_off_state()
 
 
 # %% [markdown]
@@ -264,8 +272,7 @@ def plot_off_state(save=True):
 
 
 # %%
-def plot_metabolites(save=True):
-    print("Generating the metabolite figure...")
+def plot_metabolites():
     dt, duration, f = 5e-4, 1.0, 4.0
     t = (np.arange(round(duration / dt)) + 1) * dt
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
@@ -286,7 +293,11 @@ def plot_metabolites(save=True):
         ax.legend(fontsize="small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Metabolite levels of sham and failing (TAC) rat hearts (Marzban2020)")
-    _save_or_show(fig, "marzban2020_metabolites.png", save)
+    _save_and_show(fig, "marzban2020_metabolites.png")
+
+
+# %%
+plot_metabolites()
 
 
 # %% [markdown]
@@ -299,8 +310,7 @@ def plot_metabolites(save=True):
 
 
 # %%
-def plot_comparison(save=True):
-    print("Generating the Tewari2016/Marzban2020 comparison...")
+def plot_comparison():
     sls = [1.9, 2.0, 2.1, 2.2]
     colors = ["tab:green", "tab:blue", "tab:red", "black"]
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
@@ -313,29 +323,8 @@ def plot_comparison(save=True):
         ax.grid(True, alpha=0.2)
     axes[0].set_ylabel(r"$T_a$ [kPa]")
     fig.suptitle("4 Hz twitches in the two models (default parameters)")
-    _save_or_show(fig, "marzban2020_vs_tewari2016.png", save)
+    _save_and_show(fig, "marzban2020_vs_tewari2016.png")
 
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Reproduce Marzban et al. (2020) myofilament results.")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    print("=" * 60)
-    print("Marzban2020 (rat myofilament) Figure Reproduction")
-    print("=" * 60)
-
-    plot_fig3_janssen_fit(save=args.save)
-    plot_steady_state(save=args.save)
-    plot_off_state(save=args.save)
-    plot_metabolites(save=args.save)
-    plot_comparison(save=args.save)
-
-    print("\nDone.")
+plot_comparison()

@@ -47,10 +47,11 @@
 # these are listed rather than tuned away; see the model's docstring for the
 # one reading of the paper they depend on.
 #
-# This can also be run as a standalone script, saving each figure to a PNG
-# file instead of displaying it inline:
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
 # ```bash
-# python demo/reproduce_figures_tewari2016.py --save
+# MPLBACKEND=Agg python demo/reproduce_figures_tewari2016.py
 # ```
 
 # %%
@@ -92,13 +93,11 @@ JANSSEN_DATA_SL = {1.9: (19.2, 8.7, 35.0), 2.0: (22.8, 16.5, 36.9), 2.1: (25.8, 
 TABLE_E1 = {1.85: (2.0, 7.0), 1.95: (1.8, 8.6), 2.05: (1.5, 10.4), 2.15: (1.2, 11.0), 2.25: (1.0, 11.0)}
 
 
-def _save_or_show(fig, fname, save):
-    plt.tight_layout()
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
     plt.close(fig)
 
 
@@ -148,8 +147,7 @@ def run_twitches(frequencies, sarcomere_lengths, params=None, duration=1.5, dt=5
 
 
 # %%
-def plot_fig2_transients(save=True):
-    print("Generating Fig. 2 -- calcium transients and twitches at SL = 2.2 um...")
+def plot_fig2_transients():
     freqs = [2, 4, 7, 10]
     beats, _ = run_twitches(freqs, [2.2] * len(freqs))
 
@@ -164,7 +162,11 @@ def plot_fig2_transients(save=True):
         ax.legend(fontsize="small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 2: calcium and tension transients (Tewari2016), cf. paper Fig. 2")
-    _save_or_show(fig, "tewari2016_fig2_transients.png", save)
+    _save_and_show(fig, "tewari2016_fig2_transients.png")
+
+
+# %%
+plot_fig2_transients()
 
 
 # %% [markdown]
@@ -178,8 +180,7 @@ def plot_fig2_transients(save=True):
 
 
 # %%
-def plot_fig3_force_frequency_length(save=True):
-    print("Generating Fig. 3 -- RT50, Tdev and TTP against SL and frequency...")
+def plot_fig3_force_frequency_length():
     sls = np.array(sorted(PAPER_MODEL_SL))
     freqs = np.array(sorted(PAPER_MODEL_FREQ))
     _, by_sl = run_twitches([4.0] * len(sls), sls)
@@ -204,7 +205,11 @@ def plot_fig3_force_frequency_length(save=True):
     axes[0, 1].set_ylim(0, 80)
     axes[0, 0].legend(fontsize="x-small")
     fig.suptitle("Fig. 3: force-frequency-length relations (Tewari2016), cf. paper Fig. 3")
-    _save_or_show(fig, "tewari2016_fig3_force_frequency_length.png", save)
+    _save_and_show(fig, "tewari2016_fig3_force_frequency_length.png")
+
+
+# %%
+plot_fig3_force_frequency_length()
 
 
 # %% [markdown]
@@ -231,8 +236,7 @@ def steady_force_pca(sls, cas, params, duration=0.5):
     return model.get_active_tension().reshape(len(sls), len(cas))
 
 
-def plot_figE1_force_pca(save=True):
-    print("Generating Fig. E.1 -- steady-state force-pCa at five sarcomere lengths...")
+def plot_figE1_force_pca():
     sls = np.array(sorted(TABLE_E1))
     cas = np.geomspace(0.1, 10.0, 40)
     tension = steady_force_pca(sls, cas, {"MgATP": 5.0, "MgADP": 0.0, "Pi": 0.0})
@@ -249,7 +253,11 @@ def plot_figE1_force_pca(save=True):
     ax.set_title("Fig. E.1: force-calcium-length (Tewari2016)\ncf. paper Fig. E.1B and Table E.1")
     ax.legend(fontsize="x-small", loc="upper left")
     ax.grid(True, alpha=0.2)
-    _save_or_show(fig, "tewari2016_figE1_force_pca.png", save)
+    _save_and_show(fig, "tewari2016_figE1_force_pca.png")
+
+
+# %%
+plot_figE1_force_pca()
 
 
 # %% [markdown]
@@ -260,8 +268,7 @@ def plot_figE1_force_pca(save=True):
 
 
 # %%
-def plot_figF1_length_dependence(save=True):
-    print("Generating Fig. F.1 -- twitches at SL = 1.9-2.2 um, 4 Hz...")
+def plot_figF1_length_dependence():
     sls = [1.9, 2.0, 2.1, 2.2]
     beats, _ = run_twitches([4.0] * len(sls), sls)
     fig, ax = plt.subplots(figsize=(6, 4.5))
@@ -271,7 +278,11 @@ def plot_figF1_length_dependence(save=True):
     ax.set_title("Fig. F.1: length dependence of the 4 Hz twitch (Tewari2016)\ncf. paper Fig. F.1B")
     ax.legend(fontsize="small")
     ax.grid(True, alpha=0.2)
-    _save_or_show(fig, "tewari2016_figF1_length_dependence.png", save)
+    _save_and_show(fig, "tewari2016_figF1_length_dependence.png")
+
+
+# %%
+plot_figF1_length_dependence()
 
 
 # %% [markdown]
@@ -299,8 +310,7 @@ def force_development(conditions, Ca, duration=0.2, dt=5e-4):
     return t, tension / tension[-1]
 
 
-def plot_figG1_metabolites(save=True):
-    print("Generating Fig. G.1 -- metabolites, calcium and force development at 20 degC...")
+def plot_figG1_metabolites():
     panels = [
         ("A: ADP = Pi = 0, Ca 15 uM", "ATP", [{"MgATP": c, "MgADP": 0.0, "Pi": 0.0} for c in (0.1, 0.5, 5.0)], [15.0] * 3, (0.1, 0.5, 5.0), 0.1),
         ("B: ATP 5 mM, Pi = 0, Ca 15 uM", "ADP", [{"MgATP": 5.0, "MgADP": c, "Pi": 0.0} for c in (0.1, 0.5, 2.0)], [15.0] * 3, (0.1, 0.5, 2.0), 0.1),
@@ -317,7 +327,11 @@ def plot_figG1_metabolites(save=True):
         ax.legend(fontsize="small", loc="lower right")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. G.1: rate of force development at 20 degC (Tewari2016), cf. paper Fig. G.1")
-    _save_or_show(fig, "tewari2016_figG1_metabolites.png", save)
+    _save_and_show(fig, "tewari2016_figG1_metabolites.png")
+
+
+# %%
+plot_figG1_metabolites()
 
 
 # %% [markdown]
@@ -377,8 +391,7 @@ def ktr_protocol(L0, T, Ca=1.5, dt=2e-4, hold=1.0, after=0.4):
     return t - hold, tension, np.array(ktr)
 
 
-def plot_fig4_ktr(save=True):
-    print("Generating Figs. 4 and H.1 -- tension redevelopment after slack-restretch...")
+def plot_fig4_ktr():
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
     t, tension, ktr = ktr_protocol([2.2, 1.98], T=37.0)
     for i, (label, paper) in enumerate([("L0 = 2.2 um", 27.25), ("0.9 L0 = 1.98 um", 49.06)]):
@@ -395,7 +408,11 @@ def plot_fig4_ktr(save=True):
         ax.legend(fontsize="small", loc="lower right")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Figs. 4 and H.1: tension redevelopment, Ca = 1.5 uM (Tewari2016)")
-    _save_or_show(fig, "tewari2016_fig4_ktr.png", save)
+    _save_and_show(fig, "tewari2016_fig4_ktr.png")
+
+
+# %%
+plot_fig4_ktr()
 
 
 # %% [markdown]
@@ -411,8 +428,7 @@ def plot_fig4_ktr(save=True):
 
 
 # %%
-def plot_reference_temperature(save=True):
-    print("Generating the reference-temperature comparison...")
+def plot_reference_temperature():
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     cas = np.geomspace(0.3, 10.0, 30)
     for T_ref_act, style in ((17.0, "-"), (37.5, "--")):
@@ -430,31 +446,8 @@ def plot_reference_temperature(save=True):
         ax.legend(fontsize="small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Reference temperature of Table B.1's activation rates (Tewari2016)")
-    _save_or_show(fig, "tewari2016_reference_temperature.png", save)
+    _save_and_show(fig, "tewari2016_reference_temperature.png")
 
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Reproduce Tewari et al. (2016) myofilament results.")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    print("=" * 60)
-    print("Tewari2016 (rat myofilament) Figure Reproduction")
-    print("=" * 60)
-
-    plot_fig2_transients(save=args.save)
-    plot_fig3_force_frequency_length(save=args.save)
-    plot_figE1_force_pca(save=args.save)
-    plot_figF1_length_dependence(save=args.save)
-    plot_figG1_metabolites(save=args.save)
-    plot_fig4_ktr(save=args.save)
-    plot_reference_temperature(save=args.save)
-
-    print("\nDone.")
+plot_reference_temperature()

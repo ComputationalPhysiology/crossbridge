@@ -43,10 +43,11 @@
 #   package's per-timestep coupling API, not just in the closed-form steady
 #   state.
 #
-# This can also be run as a standalone script, saving each figure to a PNG
-# file instead of displaying it inline:
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
 # ```bash
-# python demo/reproduce_figures_lewalle2024.py --save
+# MPLBACKEND=Agg python demo/reproduce_figures_lewalle2024.py
 # ```
 
 # %%
@@ -54,6 +55,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from crossbridge import Lewalle2024, calcium_trace
+
+
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
+    plt.close(fig)
 
 
 # %% [markdown]
@@ -119,9 +128,7 @@ def _run_twitch(sl_values, ca_fn, duration=1.0):
 
 
 # %%
-def plot_figA_force_pca(save=True):
-    print("Generating Fig A -- Steady-state force-pCa (SL = 1.9, 2.3 um)...")
-
+def plot_figA_force_pca():
     sl_levels = np.array([1.9, 2.3])
     pca_levels = np.linspace(3.5, 6.5, 60)
 
@@ -139,16 +146,11 @@ def plot_figA_force_pca(save=True):
     ax.set_ylim(0, None)
     ax.legend(fontsize="small")
     ax.grid(True, alpha=0.2)
-    plt.tight_layout()
+    _save_and_show(fig, "lewalle2024_figA_force_pca.png")
 
-    fname = "lewalle2024_figA_force_pca.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
 
+# %%
+plot_figA_force_pca()
 
 
 # %% [markdown]
@@ -164,9 +166,7 @@ def plot_figA_force_pca(save=True):
 
 
 # %%
-def plot_figB_length_tension(save=True):
-    print("Generating Fig B -- Length dependence of active tension...")
-
+def plot_figB_length_tension():
     sl_fine = np.linspace(1.8, 2.3, 20)
     pca_submaximal = np.array([5.3])
 
@@ -182,15 +182,11 @@ def plot_figB_length_tension(save=True):
     ax.set_ylabel(r"$T_a$ [kPa]")
     ax.set_ylim(0, None)
     ax.grid(True, alpha=0.2)
-    plt.tight_layout()
+    _save_and_show(fig, "lewalle2024_figB_length_tension.png")
 
-    fname = "lewalle2024_figB_length_tension.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
+
+# %%
+plot_figB_length_tension()
 
 
 # %% [markdown]
@@ -202,9 +198,7 @@ def plot_figB_length_tension(save=True):
 
 
 # %%
-def plot_figC_twitches(save=True):
-    print("Generating Fig C -- Isometric twitches at different SL...")
-
+def plot_figC_twitches():
     sl_values = np.array([1.85, 2.0, 2.15])
     duration = 1.5  # [s]
 
@@ -233,44 +227,8 @@ def plot_figC_twitches(save=True):
     ax.legend(fontsize="small")
     ax.grid(True, alpha=0.2)
 
-    plt.tight_layout()
-    fname = "lewalle2024_figC_twitches.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
+    _save_and_show(fig, "lewalle2024_figC_twitches.png")
 
-
-# %% [markdown]
-# ## Generate the figures
-#
-# `__name__ == "__main__"` is true both when this file is run directly as a
-# script and when it is executed as this notebook, so the same block serves
-# both: inline display here, or `--save` to write PNG files when run from
-# the command line. `parse_known_args` (rather than `parse_args`) makes this
-# robust to being executed under a Jupyter kernel, whose own launcher
-# arguments would otherwise be rejected as unrecognized.
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Reproduce Lewalle2024 paper results.")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    print("=" * 60)
-    print("Lewalle2024 (myosin OFF-state) Figure Reproduction")
-    print("=" * 60)
-
-    plot_figA_force_pca(save=args.save)
-    plot_figB_length_tension(save=args.save)
-    plot_figC_twitches(save=args.save)
-
-    print("\nDone.")
+plot_figC_twitches()
