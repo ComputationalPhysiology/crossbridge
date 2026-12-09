@@ -27,14 +27,22 @@ class Cells:
     strain_reference
         [µm] Length that `stiffness` is per unit strain of: it returns d(dTa/dt)/d(dε/dt) with
         ε = SL / strain_reference. Default: the model's own `SL0` (the model's
-        `get_active_stiffness`).
+        `get_active_stiffness`). A model without `SL0` (RDQ18, whose stiffness is zero) takes
+        only the default.
     """
 
     def __init__(self, model: ActivationModel, strain_reference: float | None = None) -> None:
         self.model = model
         self.n = model.num_cells
-        sl0 = float(model.p["SL0"])
-        self._ka = 1.0 if strain_reference is None else strain_reference / sl0
+        if strain_reference is None:
+            self._ka = 1.0
+        elif "SL0" not in model.p:
+            raise ValueError(
+                "strain_reference needs the model's SL0, the length its get_active_stiffness is "
+                "per unit strain of, and this model's parameters have none"
+            )
+        else:
+            self._ka = strain_reference / float(model.p["SL0"])
         self.min_tension = np.inf
         self.nonfinite = False
 

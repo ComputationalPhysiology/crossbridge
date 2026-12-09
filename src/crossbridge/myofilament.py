@@ -25,14 +25,14 @@ For a coupled mechanics solver, `advance` and `stiffness_per_stretch` work in st
 """
 
 from collections.abc import Mapping
-from typing import Any, Protocol, TypedDict, runtime_checkable
+from typing import Any, Protocol, TypeAlias, TypedDict, runtime_checkable
 
 import numpy as np
 import numpy.typing as npt
 
-FloatArray = npt.NDArray[np.float64]
+FloatArray: TypeAlias = npt.NDArray[np.float64]
 #: a value for every cell, or one value for all of them
-Values = float | npt.ArrayLike
+Values: TypeAlias = float | npt.ArrayLike
 
 
 @runtime_checkable
@@ -40,7 +40,8 @@ class ActivationModel(Protocol):
     """What it takes to drive a model and read it. Times in s, calcium in µM, lengths in µm, tension
     in kPa.
 
-    `get_active_stiffness()` is per unit `SL / p["SL0"]`. Optional methods that callers look up when
+    `get_active_stiffness()` is per unit `SL / p["SL0"]` (`p` may lack `SL0` where the stiffness
+    is zero, as in RDQ18). Optional methods that callers look up when
     present: `bound_calcium_fraction()`, `get_atp_hydrolysis_rate()`.
     """
 
@@ -84,7 +85,7 @@ class Myofilament:
         reported instead of `model`'s. None reports `model`'s own.
     SL_ref
         [µm] Sarcomere length at stretch 1, for `advance` and `stiffness_per_stretch`. Default: the
-        model's `SL0`.
+        model's `SL0`; a model without one (RDQ18) needs it for those two methods only.
     """
 
     def __init__(
@@ -99,7 +100,9 @@ class Myofilament:
         self.model = model
         self.buffer = buffer
         self.ca_scale, self.force_scale, self.rate_scale = ca_scale, force_scale, rate_scale
-        self.SL_ref = float(model.p["SL0"]) if SL_ref is None else SL_ref
+        if SL_ref is None and "SL0" in model.p:
+            SL_ref = float(model.p["SL0"])
+        self.SL_ref = SL_ref
 
     # --- the ActivationModel interface
 
@@ -166,12 +169,21 @@ class Myofilament:
 
     # --- in stretch, for mechanics
 
+    def _sl_ref(self) -> float:
+        if self.SL_ref is None:
+            raise ValueError(
+                "the model's parameters have no SL0: give Myofilament an SL_ref to work in stretch"
+            )
+        return self.SL_ref
+
     def advance(self, dt: float, Ca: Values, stretch: Values, dstretch_dt: Values) -> None:
         """Advance by dt [s] at calcium [µM], stretch (SL / SL_ref) and stretch rate [1/s]."""
-        self.advance_step(
-            dt, Ca, self.SL_ref * np.asarray(stretch), self.SL_ref * np.asarray(dstretch_dt)
-        )
+        L = self._sl_ref()
+        self.advance_step(dt, Ca, L * np.asarray(stretch), L * np.asarray(dstretch_dt))
 
     def stiffness_per_stretch(self) -> FloatArray:
         """d(dTa/dt) / d(dstretch/dt) [kPa], per unit stretch SL / SL_ref."""
-        return self.get_active_stiffness() * (self.SL_ref / float(self.model.p["SL0"]))
+        Ka = self.get_active_stiffness()
+        if "SL0" not in self.model.p:  # no length scale: the model's stiffness is zero (RDQ18)
+            return Ka
+        return Ka * (self._sl_ref() / float(self.model.p["SL0"]))

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from crossbridge import Land2017, Musgrave2025, Myofilament
+from crossbridge import MODEL_REGISTRY, RDQ18, Land2017, Musgrave2025, Myofilament
 from crossbridge.protocols import (
     Cells,
     calcium_at_fraction,
@@ -140,6 +140,22 @@ def test_cells_health_records_the_lowest_tension():
         cells.health()["min_T"] == pytest.approx(cells.tension().min(), abs=1.0)
         and not cells.nonfinite
     )
+
+
+@pytest.mark.parametrize("name", sorted(MODEL_REGISTRY))
+def test_every_model_runs_through_the_protocols(name):
+    # isinstance on a Protocol checks only that the attributes exist; this drives each model
+    make = MODEL_REGISTRY[name]
+    cells = Cells(make(2))
+    cells.hold([0.1, 2.0], 2.1, 0.01)
+    assert np.all(np.isfinite(cells.tension())) and np.all(np.isfinite(cells.stiffness()))
+    fca = force_calcium(make, [0.1, 2.0], 2.1, hold=0.01)
+    assert fca.tension.shape == (1, 2) and not fca.health["nonfinite"]
+
+
+def test_cells_strain_reference_needs_sl0():
+    with pytest.raises(ValueError, match="SL0"):
+        Cells(RDQ18(1), strain_reference=2.0)
 
 
 def test_cells_stiffness_per_strain_reference():

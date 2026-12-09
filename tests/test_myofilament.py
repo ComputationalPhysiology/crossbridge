@@ -16,6 +16,30 @@ def test_every_model_satisfies_the_protocol(name):
     assert isinstance(MODEL_REGISTRY[name](2), ActivationModel)
 
 
+@pytest.mark.parametrize("name", sorted(MODEL_REGISTRY))
+def test_every_model_runs_behind_myofilament(name):
+    # isinstance on a Protocol checks only that the attributes exist; this drives each model,
+    # RDQ18 included, whose parameters have no SL0
+    raw, m = MODEL_REGISTRY[name](2), Myofilament(MODEL_REGISTRY[name](2), force_scale=2.0)
+    for _ in range(5):
+        raw.advance_step(1e-3, 1.0, 2.1, 0.0)
+        m.advance_step(1e-3, 1.0, 2.1, 0.0)
+    np.testing.assert_allclose(m.get_active_tension(), 2.0 * raw.get_active_tension(), rtol=1e-14)
+    np.testing.assert_allclose(
+        m.get_active_stiffness(), 2.0 * raw.get_active_stiffness(), rtol=1e-14
+    )
+
+
+def test_stretch_interface_needs_sl_ref_without_sl0():
+    from crossbridge import RDQ18
+
+    with pytest.raises(ValueError, match="SL_ref"):
+        Myofilament(RDQ18(1)).advance(1e-3, 1.0, 1.0, 0.0)
+    m = Myofilament(RDQ18(1), SL_ref=2.0)
+    m.advance(1e-3, 1.0, 1.05, 0.0)
+    assert np.all(m.stiffness_per_stretch() == 0.0)  # RDQ18's Ka is identically zero
+
+
 def test_myofilament_satisfies_the_protocol():
     assert isinstance(Myofilament(Land2017(2)), ActivationModel)
 
