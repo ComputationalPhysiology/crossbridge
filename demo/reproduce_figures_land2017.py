@@ -40,10 +40,11 @@
 #   physiological calcium transient, showing the Frank-Starling effect in
 #   the dynamic (twitch) regime.
 #
-# This can also be run as a standalone script, saving each figure to a PNG
-# file instead of displaying it inline:
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
 # ```bash
-# python demo/reproduce_figures_land2017.py --save
+# MPLBACKEND=Agg python demo/reproduce_figures_land2017.py
 # ```
 
 # %%
@@ -59,6 +60,14 @@ from crossbridge.protocols import Cells, drive, force_calcium, length_segments
 WHOLE_ORGAN_PARAMS = Land2017.whole_organ_parameters()
 
 
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
+    plt.close(fig)
+
+
 # %% [markdown]
 # ## Fig A -- Passive viscoelastic step response
 #
@@ -70,9 +79,7 @@ WHOLE_ORGAN_PARAMS = Land2017.whole_organ_parameters()
 
 
 # %%
-def plot_figA_passive_step_response(save=True):
-    print("Generating Fig A -- Passive viscoelastic step response...")
-
+def plot_figA_passive_step_response():
     model = Land2017(num_cells=1)
     dt = 1e-3
     SL0 = model.p["SL0"]
@@ -107,14 +114,11 @@ def plot_figA_passive_step_response(save=True):
     axes[1].set_ylabel(r"$T_p$ [kPa]")
     axes[1].grid(True, alpha=0.2)
 
-    plt.tight_layout()
-    fname = "land2017_figA_passive_step.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
+    _save_and_show(fig, "land2017_figA_passive_step.png")
+
+
+# %%
+plot_figA_passive_step_response()
 
 
 # %% [markdown]
@@ -126,9 +130,7 @@ def plot_figA_passive_step_response(save=True):
 
 
 # %%
-def plot_figB_force_pca(save=True):
-    print("Generating Fig B -- Steady-state force-pCa (SL = 1.8, 2.0, 2.2 um)...")
-
+def plot_figB_force_pca():
     sl_levels = np.array([1.8, 2.0, 2.2])
     ca_levels = np.logspace(-1, 1.3, 50)  # 0.1-20 uM
 
@@ -147,15 +149,11 @@ def plot_figB_force_pca(save=True):
     ax.set_ylim(0, None)
     ax.legend(fontsize="small")
     ax.grid(True, alpha=0.2)
-    plt.tight_layout()
+    _save_and_show(fig, "land2017_figB_force_pca.png")
 
-    fname = "land2017_figB_force_pca.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
+
+# %%
+plot_figB_force_pca()
 
 
 # %% [markdown]
@@ -170,9 +168,7 @@ def plot_figB_force_pca(save=True):
 
 
 # %%
-def plot_figC_quick_stretch(save=True):
-    print("Generating Fig C -- Quick-stretch response...")
-
+def plot_figC_quick_stretch():
     cells = Cells(Land2017(num_cells=1))
     dt_fast = 1e-4
     SL0 = 1.9
@@ -200,15 +196,11 @@ def plot_figC_quick_stretch(save=True):
     ax.set_xlabel("t [ms]")
     ax.set_ylabel(r"$T_a$ [kPa]")
     ax.grid(True, alpha=0.2)
-    plt.tight_layout()
+    _save_and_show(fig, "land2017_figC_quick_stretch.png")
 
-    fname = "land2017_figC_quick_stretch.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
+
+# %%
+plot_figC_quick_stretch()
 
 
 # %% [markdown]
@@ -222,9 +214,7 @@ def plot_figC_quick_stretch(save=True):
 
 
 # %%
-def plot_figD_isometric_twitch(save=True):
-    print("Generating Fig D -- Isometric twitch at different SL (whole-organ params)...")
-
+def plot_figD_isometric_twitch():
     lambdas = np.array([0.9, 0.95, 1.0, 1.05, 1.1])
     SL0 = 1.8
     sl_values = SL0 * lambdas
@@ -260,35 +250,8 @@ def plot_figD_isometric_twitch(save=True):
     axes[1].legend(fontsize="small")
     axes[1].grid(True, alpha=0.2)
 
-    plt.tight_layout()
-    fname = "land2017_figD_isometric_twitch.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
+    _save_and_show(fig, "land2017_figD_isometric_twitch.png")
 
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Reproduce Land2017 paper results.")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    print("=" * 60)
-    print("Land2017 (human cardiac contraction) Figure Reproduction")
-    print("=" * 60)
-
-    plot_figA_passive_step_response(save=args.save)
-    plot_figB_force_pca(save=args.save)
-    plot_figC_quick_stretch(save=args.save)
-    plot_figD_isometric_twitch(save=args.save)
-
-    print("\nDone.")
+plot_figD_isometric_twitch()

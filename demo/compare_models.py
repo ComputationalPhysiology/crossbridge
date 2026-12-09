@@ -30,10 +30,11 @@
 # scale, so the *raw* magnitudes shown here are not a physical comparison
 # between models -- only the normalized panels should be read that way.
 #
-# This can also be run as a standalone script, saving each figure to a PNG
-# file instead of displaying it inline:
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
 # ```bash
-# python demo/compare_models.py --save
+# MPLBACKEND=Agg python demo/compare_models.py
 # ```
 
 # %%
@@ -41,6 +42,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from crossbridge import MODEL_REGISTRY, get_model, calcium_trace
+
+
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
+    plt.close(fig)
+
 
 # %% [markdown]
 # ## Model configuration
@@ -102,8 +112,7 @@ def _run_twitch(name, ca_fn, sl, duration):
     return t_arr + DT, Ta_hist  # Ta_hist[i] is the tension at the end of step i
 
 
-def plot_twitch_comparison(save=True):
-    print("Comparing isometric twitches across models...")
+def plot_twitch_comparison():
 
     duration = 1.2  # [s]
 
@@ -140,14 +149,11 @@ def plot_twitch_comparison(save=True):
     ax.set_ylim(0, 1.1)
     ax.grid(True, alpha=0.2)
 
-    plt.tight_layout()
-    fname = "compare_models_twitch.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
+    _save_and_show(fig, "compare_models_twitch.png")
+
+
+# %%
+plot_twitch_comparison()
 
 
 # %% [markdown]
@@ -177,8 +183,7 @@ def _run_length_dependence(name, sl_values):
     return ca, _steady_tension(name, np.full(sl_values.size, ca), sl_values)
 
 
-def plot_length_dependence_comparison(save=True):
-    print("Comparing length-dependent activation across models...")
+def plot_length_dependence_comparison():
 
     fig, ax = plt.subplots(figsize=(6, 5))
     ref_idx = np.argmin(np.abs(SL_SWEEP - REFERENCE_SL))
@@ -195,40 +200,8 @@ def plot_length_dependence_comparison(save=True):
     ax.set_title("Length-dependent activation, normalized to a common reference SL")
     ax.legend(fontsize="small")
     ax.grid(True, alpha=0.2)
-    plt.tight_layout()
+    _save_and_show(fig, "compare_models_length_dependence.png")
 
-    fname = "compare_models_length_dependence.png"
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
-    plt.close(fig)
-
-
-# %% [markdown]
-# ## Generate the figures
-#
-# `__name__ == "__main__"` is true both when this file is run directly as a
-# script and when it is executed as this notebook, so the same block serves
-# both: inline display here, or `--save` to write PNG files when run from
-# the command line. `parse_known_args` (rather than `parse_args`) makes this
-# robust to being executed under a Jupyter kernel, whose own launcher
-# arguments would otherwise be rejected as unrecognized.
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Compare every model in crossbridge.")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    plot_twitch_comparison(save=args.save)
-    plot_length_dependence_comparison(save=args.save)
-
-    print("\nDone.")
+plot_length_dependence_comparison()

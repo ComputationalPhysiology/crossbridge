@@ -174,10 +174,12 @@ does not reproduce.
 Run them from a folder where the figures may land; the PNGs go into the current folder:
 
 ```bash
-python demo/reproduce_figures_land2017.py --save
+MPLBACKEND=Agg python demo/reproduce_figures_land2017.py
 ```
 
-Every figure script writes PNGs only with `--save`, and otherwise calls `plt.show()`, which shows
-nothing on a machine without a display (crossbridge 0.6's `reproduce_figures_rdq20mf.py` saved
+The scripts that are pages of the documentation save each figure as a PNG and then call
+`plt.show()`, which without a display (or with `MPLBACKEND=Agg`) does nothing. The two that are
+not, `reproduce_figures.py` and `reproduce_figures_rdq20mf.py`, write PNGs only with `--save`,
+and otherwise only call `plt.show()` (crossbridge 0.6's `reproduce_figures_rdq20mf.py` saved
 unless given `--show`, and `reproduce_figures.py` always saved). The zero-mech demos save and then
 show. They need matplotlib (the `demos` extra). Times are for one Linux machine with numba.

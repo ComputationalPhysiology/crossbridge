@@ -42,10 +42,11 @@
 # under CC BY 4.0 (https://doi.org/10.6084/m9.figshare.28180337), rounded
 # here to four decimals.
 #
-# This can also be run as a standalone script, saving each figure to a PNG
-# file instead of displaying it inline:
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
 # ```bash
-# python demo/reproduce_figures_musgrave2025.py --save
+# MPLBACKEND=Agg python demo/reproduce_figures_musgrave2025.py
 # ```
 
 # %%
@@ -126,13 +127,11 @@ RHO_XB = 0.25  # [mol/m^3] crossbridge density (Tran et al. 2017)
 L0 = 2.2  # [um] the starting and optimal sarcomere length
 
 
-def _save_or_show(fig, fname, save):
-    plt.tight_layout()
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
     plt.close(fig)
 
 
@@ -238,8 +237,7 @@ def crossbridge_model(group, ATP=5.0, Pi=1.0):
 
 
 # %%
-def plot_fig2_passive(save=True):
-    print("Generating Fig. 2 -- the passive model...")
+def plot_fig2_passive():
     fs = np.logspace(-1, 2, 100)
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
     for group, (params, _, color) in GROUPS.items():
@@ -264,7 +262,11 @@ def plot_fig2_passive(save=True):
         ax.legend(fontsize="small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 2: the passive model (lines) and data (points, mean +- SE), cf. paper Fig. 2")
-    _save_or_show(fig, "musgrave2025_fig2_passive.png", save)
+    _save_and_show(fig, "musgrave2025_fig2_passive.png")
+
+
+# %%
+plot_fig2_passive()
 
 
 # %% [markdown]
@@ -276,8 +278,7 @@ def plot_fig2_passive(save=True):
 
 
 # %%
-def plot_fig3_calcium(save=True):
-    print("Generating Fig. 3 -- the calcium transients...")
+def plot_fig3_calcium():
     t = np.linspace(0, 1, 1001)
     fig, ax = plt.subplots(figsize=(5.5, 3.8))
     for group, (params, diabetic, color) in GROUPS.items():
@@ -285,7 +286,11 @@ def plot_fig3_calcium(save=True):
     ax.set(xlabel="t [s]", ylabel=r"$[Ca^{2+}]$ [$\mu$M]", title="Fig. 3: 1 Hz calcium transients")
     ax.legend(fontsize="small")
     ax.grid(True, alpha=0.2)
-    _save_or_show(fig, "musgrave2025_fig3_calcium.png", save)
+    _save_and_show(fig, "musgrave2025_fig3_calcium.png")
+
+
+# %%
+plot_fig3_calcium()
 
 
 # %% [markdown]
@@ -300,8 +305,7 @@ def plot_fig3_calcium(save=True):
 
 
 # %%
-def plot_fig4_crossbridges(save=True):
-    print("Generating Fig. 4 and Table 2 -- the crossbridge models...")
+def plot_fig4_crossbridges():
     fs = np.logspace(-1, 2, 100)
     colors = ["black", "tab:blue", "tab:red", "tab:green", "tab:purple"]
     fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharex=True)
@@ -325,7 +329,7 @@ def plot_fig4_crossbridges(save=True):
         ax.grid(True, alpha=0.2)
     axes[0, 0].legend(fontsize="small")
     fig.suptitle("Fig. 4: the crossbridge models (lines) against the active complex modulus (points)")
-    _save_or_show(fig, "musgrave2025_fig4_complex_modulus.png", save)
+    _save_and_show(fig, "musgrave2025_fig4_complex_modulus.png")
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 3.8), sharey=True)
     x = np.arange(len(CONDITIONS))
@@ -348,7 +352,11 @@ def plot_fig4_crossbridges(save=True):
     axes[0].set_ylabel("active stress at pCa 4.5 [kPa]")
     axes[0].legend(fontsize="small")
     fig.suptitle("Table 2: steady-state active stress")
-    _save_or_show(fig, "musgrave2025_table2_stress.png", save)
+    _save_and_show(fig, "musgrave2025_table2_stress.png")
+
+
+# %%
+plot_fig4_crossbridges()
 
 
 # %% [markdown]
@@ -361,8 +369,7 @@ def plot_fig4_crossbridges(save=True):
 
 
 # %%
-def plot_fig5_twitches(save=True):
-    print("Generating Fig. 5 -- isometric twitches...")
+def plot_fig5_twitches():
     paper = {"non-diabetic": (20.2, 14.5, 550, 40.0), "diabetic": (12.0, 7.9, 674, 26.9)}
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
     print("    group          systolic [kPa]   amplitude [kPa]   duration [ms]   myocyte amplitude [kPa]   (paper)")
@@ -379,7 +386,11 @@ def plot_fig5_twitches(save=True):
         ax.legend(fontsize="small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 5: 1 Hz isometric twitches at SL = 2.2 um, cf. paper Fig. 5")
-    _save_or_show(fig, "musgrave2025_fig5_twitches.png", save)
+    _save_and_show(fig, "musgrave2025_fig5_twitches.png")
+
+
+# %%
+plot_fig5_twitches()
 
 
 # %% [markdown]
@@ -462,8 +473,7 @@ def work_loops(params, diabetic, n_loads=10, beats=3, dt=1e-3):
     return out, (t, L, F)
 
 
-def plot_fig6_7_work_loops(save=True):
-    print("Generating Figs. 6 and 7 -- work loops (about 20 s)...")
+def plot_fig6_7_work_loops():
     results = {}
     fig6, axes6 = plt.subplots(3, 2, figsize=(10, 9), sharex="row")
     for col, (group, (params, diabetic, color)) in enumerate(GROUPS.items()):
@@ -480,7 +490,7 @@ def plot_fig6_7_work_loops(save=True):
     for ax in axes6.ravel():
         ax.grid(True, alpha=0.2)
     fig6.suptitle("Fig. 6: work loops at ten afterloads (bold: isometric), cf. paper Fig. 6")
-    _save_or_show(fig6, "musgrave2025_fig6_work_loops.png", save)
+    _save_and_show(fig6, "musgrave2025_fig6_work_loops.png")
 
     names = [k for k in results["non-diabetic"] if k != "relative afterload"]
     fig7, axes7 = plt.subplots(2, 3, figsize=(13, 7))
@@ -496,7 +506,11 @@ def plot_fig6_7_work_loops(save=True):
         ax.grid(True, alpha=0.2)
     axes7[0, 0].legend(fontsize="small")
     fig7.suptitle("Fig. 7: work-loop mechanoenergetics against relative afterload, cf. paper Fig. 7")
-    _save_or_show(fig7, "musgrave2025_fig7_mechanoenergetics.png", save)
+    _save_and_show(fig7, "musgrave2025_fig7_mechanoenergetics.png")
+
+
+# %%
+plot_fig6_7_work_loops()
 
 
 # %% [markdown]
@@ -510,8 +524,7 @@ def plot_fig6_7_work_loops(save=True):
 
 
 # %%
-def plot_fig8_9_metabolites(save=True):
-    print("Generating Figs. 8A and 9A -- Pi and ATP...")
+def plot_fig8_9_metabolites():
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharey=True)
     print("    group          amplitude change at 10 mM Pi   at 1 mM ATP (duration)")
     for group, (params, diabetic, color) in GROUPS.items():
@@ -529,7 +542,11 @@ def plot_fig8_9_metabolites(save=True):
         ax.legend(fontsize="x-small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Effects of Pi and ATP on the isometric twitch, cf. paper Figs. 8A and 9A")
-    _save_or_show(fig, "musgrave2025_fig8_9_metabolites.png", save)
+    _save_and_show(fig, "musgrave2025_fig8_9_metabolites.png")
+
+
+# %%
+plot_fig8_9_metabolites()
 
 
 # %% [markdown]
@@ -542,8 +559,7 @@ def plot_fig8_9_metabolites(save=True):
 
 
 # %%
-def plot_fig10_cross_over(save=True):
-    print("Generating Fig. 10A -- the cross-over...")
+def plot_fig10_cross_over():
     passive = {key: ND[key] for key in ("Kp1", "mu", "Kp2", "phi_p")}
     pairings = {  # crossbridges / calcium handling
         "ND/ND": (ND, False, "black", "-"),
@@ -563,29 +579,8 @@ def plot_fig10_cross_over(save=True):
     ax.set(xlabel="t [s]", ylabel="stress [kPa]", title="Fig. 10A: crossbridges / calcium handling")
     ax.legend(fontsize="small")
     ax.grid(True, alpha=0.2)
-    _save_or_show(fig, "musgrave2025_fig10_cross_over.png", save)
+    _save_and_show(fig, "musgrave2025_fig10_cross_over.png")
 
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Reproduce Musgrave et al. (2025) human atrial results.")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    print("=" * 60)
-    print("Musgrave2025 (human atrial myofilament) Figure Reproduction")
-    print("=" * 60)
-
-    plot_fig2_passive(save=args.save)
-    plot_fig3_calcium(save=args.save)
-    plot_fig4_crossbridges(save=args.save)
-    plot_fig5_twitches(save=args.save)
-    plot_fig6_7_work_loops(save=args.save)
-    plot_fig8_9_metabolites(save=args.save)
-    plot_fig10_cross_over(save=args.save)
+plot_fig10_cross_over()

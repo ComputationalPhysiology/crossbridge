@@ -101,7 +101,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   which every registry class and models written elsewhere satisfy without subclassing; and `Myofilament`, a model behind `ca_scale`, `force_scale` and `rate_scale` with an
   optional `buffer` model reporting the calcium binding rate, which satisfies the protocol itself.
   `tests/test_myofilament.py` pins each factor against the bare model (`rate_scale` is a longer
-  step at a slower velocity, to 1e-12).
+  step at a slower velocity, to 1e-12). `p["SL0"]` is optional: RDQ18 has none (its `Ka` is
+  zero), so `Cells` and `Myofilament` read it only for `strain_reference` / the stretch methods;
+  a `runtime_checkable` Protocol checks only that attributes exist, which is why
+  `test_every_model_runs_*` drive every registry model through both.
 - `src/crossbridge/protocols/`: experiments for any `ActivationModel`. `Cells` (one instance, with
   `health()`), `steady.py` (`force_calcium`, `length_tension`), `length.py` (`drive`,
   `length_segments`, `complex_modulus`, `isovelocity`), `analysis.py` (summaries, `recovery_rate`,
@@ -294,6 +297,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Demos
 
+- The demos listed in `_toc.yml` are jupytext notebooks (`# %%` cells) executed by the docs build,
+  written to be read: each section's markdown, then its code, then the cell that draws its figure
+  (a call such as `plot_fig2()` straight after the `def`), so the figure lands in its section. No
+  `if __name__ == "__main__"` block or argparse. Each figure goes through `_save_and_show`, which
+  saves the PNG in the current folder and calls `plt.show()` (a no-op with `MPLBACKEND=Agg`).
+  `reproduce_figures.py` and `reproduce_figures_rdq20mf.py` are plain scripts outside the docs,
+  still with `--save`.
 - `holzapfel_torord_isometric.py` / `_isotonic.py`: couple `RDQ18` to a ToRORd EP model and
   `zero_mech` (Holzapfel-Ogden tissue mechanics). Running them generates
   `demo/ToRORd_dynCl_endo.{cellml,ode,py}` (downloaded/code-generated via `gotranx`, not

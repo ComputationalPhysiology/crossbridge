@@ -90,6 +90,13 @@
 # own rate functions (private methods, which is why it lives here and not in
 # the class), and the notebook checks it against the class run to steady
 # state with `advance_step`; Fig. 2D is also computed that way.
+#
+# Each figure is shown below the section it belongs to and saved as a PNG
+# file in the current folder. Run as a script, it shows each figure in a
+# window; without a display (or with `MPLBACKEND=Agg`) it only saves them:
+# ```bash
+# MPLBACKEND=Agg python demo/reproduce_figures_tran2010.py
+# ```
 
 # %%
 import functools
@@ -104,13 +111,11 @@ from crossbridge import Tran2010
 CA_MAX = 200.0
 
 
-def _save_or_show(fig, fname, save):
-    plt.tight_layout()
-    if save:
-        fig.savefig(fname, dpi=200, bbox_inches="tight")
-        print(f"  Saved: {fname}")
-    else:
-        plt.show()
+def _save_and_show(fig, fname):
+    """Show the figure (inline in the docs) and save it as `fname` in the current folder."""
+    fig.tight_layout()
+    fig.savefig(fname, dpi=200, bbox_inches="tight")
+    plt.show()
     plt.close(fig)
 
 
@@ -184,6 +189,10 @@ def check_steady_state():
     )
 
 
+# %%
+check_steady_state()
+
+
 # %% [markdown]
 # ## Fig. 2 -- Pi and pH
 #
@@ -204,8 +213,7 @@ PAPER_2C = ([8.0, 7.0, 6.0], [142, 100, 38])
 PAPER_2D = {7.2: 1.18, 7.0: 1.05, 6.8: 0.91, 6.4: 0.58}
 
 
-def plot_fig2(save=True):
-    print("Generating Fig. 2 -- Pi and pH...")
+def plot_fig2():
     fig, axes = plt.subplots(2, 2, figsize=(10, 8))
 
     # A
@@ -305,7 +313,11 @@ def plot_fig2(save=True):
         ax.legend(fontsize="x-small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 2: Pi and pH (Tran2010), cf. paper Fig. 2")
-    _save_or_show(fig, "tran2010_fig2_pi_ph.png", save)
+    _save_and_show(fig, "tran2010_fig2_pi_ph.png")
+
+
+# %%
+plot_fig2()
 
 
 # %% [markdown]
@@ -366,8 +378,7 @@ def redevelopment(MgATP, t_end=1.5):
     return np.array(t), np.array(F)
 
 
-def plot_fig3(save=True):
-    print("Generating Fig. 3 -- MgATP, MgADP and tension redevelopment...")
+def plot_fig3():
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.3))
 
     # A
@@ -434,7 +445,11 @@ def plot_fig3(save=True):
         ax.legend(fontsize="x-small")
         ax.grid(True, alpha=0.2)
     fig.suptitle("Fig. 3: MgATP, MgADP and tension redevelopment (Tran2010), cf. paper Fig. 3")
-    _save_or_show(fig, "tran2010_fig3_mgatp.png", save)
+    _save_and_show(fig, "tran2010_fig3_mgatp.png")
+
+
+# %%
+plot_fig3()
 
 
 # %% [markdown]
@@ -548,8 +563,7 @@ def _peak(freqs, H):
     return c - b * b / (4 * a), float(np.exp(-b / (2 * a)))
 
 
-def plot_fig4(save=True):
-    print("Generating Fig. 4 -- complex stiffness...")
+def plot_fig4():
     freqs = np.logspace(-2.0, np.log10(300.0), 200)
     simulated = np.logspace(np.log10(0.5), np.log10(300.0), 18)
     fig, axes = plt.subplots(2, 1, figsize=(6.5, 7.5), sharex=True)
@@ -584,7 +598,11 @@ def plot_fig4(save=True):
         "Fig. 4: complex stiffness, 0.25% of 2.28 um (Tran2010), cf. paper Fig. 4A-B",
         fontsize="medium",
     )
-    _save_or_show(fig, "tran2010_fig4_complex_stiffness.png", save)
+    _save_and_show(fig, "tran2010_fig4_complex_stiffness.png")
+
+
+# %%
+plot_fig4()
 
 
 # %% [markdown]
@@ -614,8 +632,7 @@ def ischemic_levels(T):
     return {k: float(np.interp(T, TIMES, v)) for k, v in ISCHEMIA.items()}
 
 
-def plot_fig5(save=True):
-    print("Generating Fig. 5 -- force during ischemia...")
+def plot_fig5():
     rows = {
         "MgATP": (np.linspace(0.05, 6.0, 60), "[MgATP] [mM]"),
         "Pi": (np.linspace(0.0, 30.0, 61), "[Pi] [mM]"),
@@ -670,7 +687,11 @@ def plot_fig5(save=True):
     fig.suptitle(
         "Fig. 5: maximal force during ischemia and its sensitivities (Tran2010), cf. paper Fig. 5"
     )
-    _save_or_show(fig, "tran2010_fig5_ischemia.png", save)
+    _save_and_show(fig, "tran2010_fig5_ischemia.png")
+
+
+# %%
+plot_fig5()
 
 
 # %% [markdown]
@@ -688,26 +709,4 @@ def report_mgadp():
 
 
 # %%
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Reproduce the figures of Tran et al. (2010).")
-    parser.add_argument(
-        "--save",
-        action="store_true",
-        help="Save figures to PNG files instead of displaying them interactively.",
-    )
-    args, _ = parser.parse_known_args()
-
-    print("=" * 60)
-    print("Tran2010 (metabolite-sensitive guinea pig myofilament) Figure Reproduction")
-    print("=" * 60)
-
-    check_steady_state()
-    plot_fig2(save=args.save)
-    plot_fig3(save=args.save)
-    plot_fig4(save=args.save)
-    plot_fig5(save=args.save)
-    report_mgadp()
-
-    print("\nDone.")
+report_mgadp()

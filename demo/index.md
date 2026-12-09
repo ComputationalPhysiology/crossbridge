@@ -3,7 +3,7 @@
 The `demo/` folder contains several scripts demonstrating how to couple the `crossbridge` model to different physics scales:
 
 ## 1. Reproducing the Papers (`reproduce_figures.py`, `reproduce_figures_rdq20mf.py`, `reproduce_figures_land2017.py`, `reproduce_figures_lewalle2024.py`, `reproduce_figures_tewari2016.py`, `reproduce_figures_marzban2020.py`, `reproduce_figures_musgrave2025.py`, `reproduce_figures_rice2008.py`, `reproduce_figures_tran2010.py`)
-Run each standalone model to recreate the original validation figures/results from its paper. Every script (this section and the model comparison below) shows its figures with `plt.show()`; pass `--save` to write them as PNG files in the current folder instead, e.g. `python demo/reproduce_figures_land2017.py --save`.
+Run each standalone model to recreate the original validation figures/results from its paper. The scripts that are pages of this documentation (the model comparison and protocols below included) show each figure under the section it belongs to and save it as a PNG file in the current folder; run as a script on a machine without a display (or with `MPLBACKEND=Agg`) they only save, e.g. `MPLBACKEND=Agg python demo/reproduce_figures_land2017.py`. `reproduce_figures.py` and `reproduce_figures_rdq20mf.py` show their figures with `plt.show()`, or with `--save` write them as PNG files instead.
 * **RDQ18 / RDQ20MF — Steady State:** Computes force-calcium relationships, length-dependent activation, and Hill curves.
 * **RDQ18 / RDQ20MF — Dynamic Twitches:** Simulates twitches under varying calcium transients and fixed sarcomere lengths.
 * **RDQ18 — Tension Redevelopment ($k_{tr}$):** Simulates sudden crossbridge detachment and subsequent exponential recovery.
