@@ -1,6 +1,7 @@
+import contextlib
 import difflib
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import ClassVar
 import numpy as np
@@ -25,6 +26,15 @@ class CardiacActivationModel(ABC):
     #: `_last_dt`), that make up the model's evolving state. Each model sets its
     #: own; `get_state` and `set_state` work over them.
     _state_names: tuple[str, ...] = ()
+
+    #: The metabolites the model takes as parameters (of "MgATP", "MgADP", "Pi", "pH"), which
+    #: `set_metabolites` may change during a run.
+    METABOLITES: ClassVar[tuple[str, ...]] = ()
+
+    #: Names of the constants a model derives from its metabolites. `set_metabolites` with one
+    #: value per cell makes them arrays over the cells, and `_cells` narrows them to the cells a
+    #: model steps alone.
+    _per_cell_constants: ClassVar[tuple[str, ...]] = ()
 
     @abstractmethod
     def __init__(self, num_cells: int, Ta_max: float = 1.0, params: dict | None = None):
@@ -185,6 +195,65 @@ class CardiacActivationModel(ABC):
             )
         p.update(params or {})
         return p
+
+    def set_metabolites(self, **values: float | npt.ArrayLike) -> None:
+        """
+        Set metabolite concentrations from the next step on, the state untouched: each one of
+        `METABOLITES` (MgATP, MgADP, Pi [mM], pH), a number or one value per cell. The model
+        then runs as if built with them (`params`), cell by cell; a model whose quiescent state
+        depends on its metabolites (Tran2010) starts from it again only at `reset()`.
+
+        Raises
+        ------
+        ValueError
+            For a name that is not one of the model's metabolites, a value that is not finite, or
+            an array that is not one value per cell; nothing is set then.
+        """
+        unknown = sorted(set(values) - set(self.METABOLITES))
+        if unknown:
+            has = ", ".join(self.METABOLITES) or "none"
+            names = ", ".join(map(repr, unknown))
+            raise ValueError(f"{type(self).__name__} has no metabolite {names} (it has: {has})")
+        checked: dict[str, float | npt.NDArray[np.float64]] = {}
+        for name, value in values.items():
+            a = np.asarray(value, dtype=float)
+            if not np.all(np.isfinite(a)):
+                raise ValueError(f"{name} must be finite, got {value!r}")
+            if a.ndim == 0:
+                checked[name] = float(a)
+            elif a.shape == (self.num_cells,):
+                checked[name] = a.copy()
+            else:
+                raise ValueError(
+                    f"{name} must be a number or one value per cell ({self.num_cells}), "
+                    f"got shape {a.shape}"
+                )
+        if checked:
+            self.p.update(checked)
+            self._metabolites_changed()
+
+    def _metabolites_changed(self) -> None:
+        """Derive the constants that depend on the metabolites again (models with `METABOLITES`)."""
+        if self.METABOLITES:
+            raise NotImplementedError(
+                f"{type(self).__name__} lists metabolites but does not derive its constants"
+            )
+
+    @contextlib.contextmanager
+    def _cells(self, i: npt.ArrayLike) -> Iterator[None]:
+        """
+        Within the block, the per-cell constants (`_per_cell_constants`) are those of cells `i`
+        only, for a model that steps some cells alone; a constant that is one number stays one.
+        """
+        saved = {name: getattr(self, name) for name in self._per_cell_constants}
+        try:
+            for name, value in saved.items():
+                if np.ndim(value) > 0:
+                    setattr(self, name, value[i])
+            yield
+        finally:
+            for name, value in saved.items():
+                setattr(self, name, value)
 
     def _check_inputs(self, Ca_val, SL_vals, dSL_vals=None) -> None:
         """

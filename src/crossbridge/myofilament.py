@@ -167,6 +167,16 @@ class Myofilament:
             return np.full(self.num_cells, np.nan)
         return self.rate_scale * np.asarray(f(), dtype=np.float64)
 
+    def set_metabolites(self, **values: Any) -> None:
+        """The model's `set_metabolites` (MgATP, MgADP, Pi [mM], pH; a number or one value per
+        cell); the buffer model keeps its own. Raises `ValueError` for a model without them."""
+        f = getattr(self.model, "set_metabolites", None)
+        if f is None:
+            if values:
+                raise ValueError(f"{type(self.model).__name__} has no set_metabolites")
+            return
+        f(**values)
+
     # --- in stretch, for mechanics
 
     def _sl_ref(self) -> float:

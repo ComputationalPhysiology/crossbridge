@@ -157,6 +157,20 @@ Two details worth knowing:
   after `reset()`.
 
 (ode-files)=
+## Metabolites that change during a run
+
+Tewari2016, Marzban2020, Musgrave2025 and Tran2010 have their metabolite concentrations as
+parameters (`METABOLITES` on each class: MgATP, MgADP and Pi in mM, and Tran2010's pH), from which
+they derive rate constants when built. `set_metabolites(**values)` sets them during a run, from the
+next step on, without touching the state: each value a number or one per cell, so that cells in
+one model can be at different metabolite levels (regional ischemia, a gradient across a wall). A
+model with metabolites set runs as one built with them, cell by cell; Tran2010, whose quiescent
+state depends on its metabolites, starts from the new one at `reset()`. The other models list no
+metabolites and raise `ValueError` for one; `Myofilament.set_metabolites` passes the call on to its
+model. `tests/test_metabolites.py` checks both: setting equals building, and cells at different
+levels in one model equal one model per cell, also on the paths where Musgrave2025 and Rice2008's
+integrator step some cells alone.
+
 ## The models as `.ode` files
 
 `Land2017`, `Lewalle2024`, `RDQ20MF`, `Tewari2016`, `Marzban2020`, `Musgrave2025`, `Rice2008` and `Tran2010` are also written as

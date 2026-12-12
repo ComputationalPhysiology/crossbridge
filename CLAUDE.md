@@ -52,6 +52,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   **Never hand-check a new `Ka` by eye** — `tests/test_active_stiffness.py` verifies it by finite
   difference against the model's own dynamics, which is the only thing that keeps it honest when
   the ODEs change later.
+- **Metabolites during a run**: `set_metabolites(**values)` on the base sets any of a model's
+  `METABOLITES` (Tewari2016, Marzban2020, Musgrave2025: MgATP, MgADP, Pi; Tran2010 also pH) from the
+  next step, state untouched, a number or one value per cell, and calls the model's
+  `_metabolites_changed()` to derive its rate constants again (each `__init__` calls it too). With
+  one value per cell those constants (`_per_cell_constants`) become arrays; a path that steps some
+  cells alone (Musgrave2025's clamp split, Rice2008's per-cell strain sub-steps) wraps itself in
+  `with self._cells(i):`, which narrows them to those cells. A new such path must do the same, or a
+  per-cell array meets a subset of cells and fails to broadcast. `tests/test_metabolites.py`.
 - `bound_calcium_fraction()` / `get_calcium_binding_rate()` exist so a coupled EP model can get its
   troponin buffering flux back (`J_TRPN = rate * trpnmax`); without it calcium is either buffered
   twice or not at all, with nothing raised. The rate is the **mean over the last step**, not an

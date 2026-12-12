@@ -119,6 +119,8 @@ class Tewari2016(CardiacActivationModel):
     p3_2: npt.NDArray[np.float64]
 
     #: Attributes that evolve; see `CardiacActivationModel.get_state`.
+    METABOLITES = ("MgATP", "MgADP", "Pi")
+    _per_cell_constants = ("_k1", "_kd", "_k3", "_km2", "_F_max")
     _state_names = (
         "CaL",
         "CaH",
@@ -148,11 +150,17 @@ class Tewari2016(CardiacActivationModel):
         super().__init__(int(num_cells), Ta_max, params)
 
         self.p = self._parameters(params)
-        p = self.p
-        self.dt = p["dt"]
+        self.dt = self.p["dt"]
+        self._metabolites_changed()
+        self.reset()
 
-        # Rate constants at temperature T and the metabolite levels, which
-        # are parameters and so fixed for the model's lifetime.
+    def _metabolites_changed(self) -> None:
+        """
+        Rate constants at temperature T and the metabolite levels; `set_metabolites` changes
+        the latter.
+        """
+        p = self.p
+
         def q(Q: float, T_ref: float) -> float:
             return Q ** ((p["T"] - T_ref) / 10.0)
 
@@ -192,8 +200,6 @@ class Tewari2016(CardiacActivationModel):
             + km1 * km2 * ka
         )
         self._F_max = self._kstiff2 * p["dr"] * k1 * k2 * ka / denominator
-
-        self.reset()
 
     @classmethod
     def default_parameters(cls) -> dict:

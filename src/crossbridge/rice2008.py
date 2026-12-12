@@ -782,9 +782,11 @@ class Rice2008(CardiacActivationModel):
             if active.all():
                 x = self._advance(x, Ca, SL, dSL, h)
             else:
-                x[:, active] = self._advance(
-                    x[:, active], Ca[active], SL[active], dSL[active], h[active]
-                )
+                # per-cell constants (Tran2010's metabolites) of these cells only
+                with self._cells(active):
+                    x[:, active] = self._advance(
+                        x[:, active], Ca[active], SL[active], dSL[active], h[active]
+                    )
         self._set_x(x)
 
         self._SL_prev = SL
