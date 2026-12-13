@@ -169,6 +169,8 @@ class Tran2010(Rice2008):
     P: npt.NDArray[np.float64]
 
     _x_names = _STATES
+    METABOLITES = ("MgATP", "MgADP", "Pi", "pH")
+    _per_cell_constants = ("_konT", "_f_a1m", "_f_a2m", "_f_a3p")
     _state_names = (*_STATES, "_SL_prev", "_SL_curr", "_has_prev_step")
     #: The CellML's 310 K.
     _TMPC_REF = 36.85
@@ -206,6 +208,10 @@ class Tran2010(Rice2008):
         raise NotImplementedError(
             "Tran2010 is parameterized for guinea pig; see default_parameters()"
         )
+
+    def _metabolites_changed(self) -> None:
+        """The constants at the new metabolite levels (all of them: `_set_constants`)."""
+        self._set_constants()
 
     def _set_constants(self) -> None:
         super()._set_constants()

@@ -167,6 +167,8 @@ class Musgrave2025(CardiacActivationModel):
     Fp1: npt.NDArray[np.float64]
 
     #: Attributes that evolve; see `CardiacActivationModel.get_state`.
+    METABOLITES = ("MgATP", "MgADP", "Pi")
+    _per_cell_constants = ("_km1", "_km2", "_k3", "_c3")
     _state_names = (
         "CaTn",
         "N",
@@ -200,11 +202,13 @@ class Musgrave2025(CardiacActivationModel):
         super().__init__(int(num_cells), Ta_max, params)
 
         self.p = self._parameters(params)
-        p = self.p
-        self.dt = p["dt"]
+        self.dt = self.p["dt"]
+        self._metabolites_changed()
+        self.reset()
 
-        # Rates at the metabolite levels (Eqs. (10)-(12)), which are
-        # parameters and so fixed for the model's lifetime.
+    def _metabolites_changed(self) -> None:
+        """Rates at the metabolite levels (Eqs. (10)-(12)); `set_metabolites` changes them."""
+        p = self.p
         self._km1 = p["km1"] * p["Pi"]
         self._km2 = p["km2"] * p["kd_ATP"] / (p["kd_ATP"] + p["MgATP"])
         self._k3 = p["k3"] * p["MgATP"] / (p["kd_ATP"] + p["MgATP"])
@@ -213,8 +217,6 @@ class Musgrave2025(CardiacActivationModel):
         self._c3 = p["MgADP"] / (
             1000.0 * p["km1"] * p["km2"] * p["kd_ATP"] * np.exp(-p["dG_ATP0"] / (_R * p["T"]))
         )
-
-        self.reset()
 
     @classmethod
     def default_parameters(cls) -> dict:
@@ -513,13 +515,18 @@ class Musgrave2025(CardiacActivationModel):
         clamped = np.zeros(i.size, dtype=bool)
         full = np.full(i.size, h)
         g0 = self._free(xi, Zi)
-        g1 = self._free(self._midpoint_step(xi, CaTn(t0 + 0.5 * h, i), Zi, vi, full, clamped), Zi)
-        # A cell that stays clamped when stepped clamped throughout does so
-        theta = np.where(g1 > 0.0, g0 / np.where(g1 > 0.0, g0 - g1, -1.0), 1.0)
-        h1 = np.clip(theta, 0.0, 1.0) * h
-        h2 = h - h1
-        x_mid = self._midpoint_step(xi, CaTn(t0 + 0.5 * h1, i), Zi, vi, h1, clamped)
-        x_new[:, i] = self._midpoint_step(x_mid, CaTn(t0 + h1 + 0.5 * h2, i), Zi, vi, h2, ~clamped)
+        with self._cells(i):  # per-cell metabolite rates for these cells only
+            g1 = self._free(
+                self._midpoint_step(xi, CaTn(t0 + 0.5 * h, i), Zi, vi, full, clamped), Zi
+            )
+            # A cell that stays clamped when stepped clamped throughout does so
+            theta = np.where(g1 > 0.0, g0 / np.where(g1 > 0.0, g0 - g1, -1.0), 1.0)
+            h1 = np.clip(theta, 0.0, 1.0) * h
+            h2 = h - h1
+            x_mid = self._midpoint_step(xi, CaTn(t0 + 0.5 * h1, i), Zi, vi, h1, clamped)
+            x_new[:, i] = self._midpoint_step(
+                x_mid, CaTn(t0 + h1 + 0.5 * h2, i), Zi, vi, h2, ~clamped
+            )
         return x_new
 
     # ------------------------------------------------------------------

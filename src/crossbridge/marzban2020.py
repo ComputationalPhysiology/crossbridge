@@ -129,6 +129,8 @@ class Marzban2020(CardiacActivationModel):
     p3_2: npt.NDArray[np.float64]
 
     #: Attributes that evolve; see `CardiacActivationModel.get_state`.
+    METABOLITES = ("MgATP", "MgADP", "Pi")
+    _per_cell_constants = ("_kd", "_k1", "_km2", "_k3")
     _state_names = ("N", "U_NR", *_MOMENTS, "_SL_prev", "_SL_curr", "_has_prev_step")
 
     def __init__(self, num_cells: int, Ta_max: float = 1.0, params: dict | None = None):
@@ -150,11 +152,13 @@ class Marzban2020(CardiacActivationModel):
         super().__init__(int(num_cells), Ta_max, params)
 
         self.p = self._parameters(params)
-        p = self.p
-        self.dt = p["dt"]
+        self.dt = self.p["dt"]
+        self._metabolites_changed()
+        self.reset()
 
-        # Rate constants at the metabolite levels (Eq. (6)), which are
-        # parameters and so fixed for the model's lifetime.
+    def _metabolites_changed(self) -> None:
+        """Rate constants at the metabolite levels (Eq. (6)); `set_metabolites` changes them."""
+        p = self.p
         g_Pi = p["Pi"] / p["K_Pi"]
         g_ATP = p["MgATP"] / p["K_MgATP"]
         g_ADP = p["MgADP"] / p["K_MgADP"]
@@ -162,8 +166,6 @@ class Marzban2020(CardiacActivationModel):
         self._k1 = p["k1"] / (1.0 + g_Pi)
         self._km2 = p["km2"] * g_ADP / (1.0 + g_ADP + g_ATP)
         self._k3 = p["k3"] * g_ATP / (1.0 + g_ATP + g_ADP)
-
-        self.reset()
 
     @classmethod
     def default_parameters(cls) -> dict:

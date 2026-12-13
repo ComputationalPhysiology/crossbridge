@@ -114,6 +114,19 @@ a 1.1 µM transient gives 0.001 kPa, steady 5 µM about 9 kPa (SL 2.2 µm). Its 
 5 µM peak. There is no intact set in the package; calibrate one (lower `pCa50ref`'s
 half-activation calcium) and check it against the data the user cares about.
 
+### Metabolites that change during a run
+
+Tewari2016, Marzban2020, Musgrave2025 and Tran2010 take their metabolites (`Model.METABOLITES`, of
+`MgATP`, `MgADP`, `Pi` and `pH`) as parameters, fixed when the model is built, and `set_metabolites`
+changes them from the next step on, the state untouched: a number, or one value per cell (regional
+ischemia). The model then runs as one built with them; Tran2010's quiescent state follows only at
+`reset()`. The other models raise `ValueError` for any metabolite.
+
+```python
+model = Musgrave2025(num_cells=3)
+model.set_metabolites(Pi=[1.0, 10.0, 20.0], MgATP=4.0)
+```
+
 ## Outputs
 
 | Method | Meaning | Units |
